@@ -52,6 +52,12 @@ async function renderSavedPrompts(){const root=$("savedImagePrompts");if(!root)r
 
 function resizeReference(dataUrl,maxSide=510){return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>{const scale=Math.min(1,maxSide/Math.max(img.naturalWidth,img.naturalHeight));const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));const ctx=canvas.getContext("2d");ctx.drawImage(img,0,0,canvas.width,canvas.height);resolve(canvas.toDataURL("image/jpeg",0.86))};img.onerror=()=>reject(new Error("Could not read the saved character reference."));img.src=dataUrl})}
 async function getZoyaReference(){const items=await imageStore("readonly");const ref=items.find(x=>x.kind==="reference");return ref?.data?resizeReference(ref.data):null}
+function combinedMasterImagePrompt(){
+ const character=$("imagePrompt").value.trim();
+ const scene=$("imageScenePrompt").value.trim();
+ const style=$("imageStylePrompt").value.trim();
+ return ["CHARACTER MASTER DESCRIPTION (permanent identity; preserve exactly):\n"+character,scene?"SCENE PROMPT (this image only):\n"+scene:"SCENE PROMPT: Create a simple character portrait that clearly shows the established appearance.",style?"STYLE / MOOD:\n"+style:""].filter(Boolean).join("\n\n");
+}
 async function generateImageFromPrompt(prompt,seed,statusEl,resultEl,button){
  const clean=(prompt||"").trim();if(!clean){statusEl.textContent="Enter an image prompt first.";return}
  button.disabled=true;const oldLabel=button.textContent;button.textContent="Generating…";statusEl.textContent="Sending prompt to Cloudflare FLUX.2 Klein. This can take a little while…";resultEl.hidden=true;resultEl.innerHTML="";
@@ -113,11 +119,15 @@ async function renderImageLibrary(){
 async function saveImageFiles(files,kind){for(const file of files){if(!file.type.startsWith("image/"))continue;const data=await fileAsDataURL(file);await imageStore("readwrite",{id:crypto.randomUUID(),kind,name:file.name,data,created:Date.now()});if(kind==="reference")break}await renderImageLibrary()}
 $("referenceUpload").addEventListener("change",e=>{if(e.target.files?.length)saveImageFiles(e.target.files,"reference");e.target.value=""});
 $("galleryUpload").addEventListener("change",e=>{if(e.target.files?.length)saveImageFiles(e.target.files,"gallery");e.target.value=""});
-$("copyImagePrompt").onclick=async()=>{try{await navigator.clipboard.writeText($("imagePrompt").value);$("copyImagePrompt").textContent="Copied ✓";setTimeout(()=>$("copyImagePrompt").textContent="Copy prompt",1300)}catch{$("imagePrompt").focus();$("imagePrompt").select();$("copyImagePrompt").textContent="Select and copy"}};
+$("copyImagePrompt").onclick=async()=>{try{await navigator.clipboard.writeText(combinedMasterImagePrompt());$("copyImagePrompt").textContent="Copied ✓";setTimeout(()=>$("copyImagePrompt").textContent="Copy prompt",1300)}catch{$("imagePrompt").focus();$("imagePrompt").select();$("copyImagePrompt").textContent="Select and copy"}};
 $("drawImageButton").onclick=()=>{const value=$("userInput").value.trim();const instruction=value.replace(/^draw\s+image\b[\s:—–,-]*/i,"").replace(/^of\s+/i,"");prepareStoryImage({instruction,title:value?"Custom scene":"Current story scene"});};
 $("closeImagePrompt").onclick=()=>{$("imagePromptPanel").hidden=true};
 $("copyStoryImagePrompt").onclick=copyStoryImagePrompt;
 $("saveStoryImagePrompt").onclick=saveStoryImagePrompt;
 $("generateStoryImage").onclick=()=>generateImageFromPrompt($("storyImagePrompt").value,$("imageSeed")?.value,$("imagePromptStatus"),$("storyGeneratedImage"),$("generateStoryImage"));
-$("generateMasterImage").onclick=()=>generateImageFromPrompt($("imagePrompt").value,$("imageSeed").value,$("masterImageStatus"),$("masterGeneratedImage"),$("generateMasterImage"));
+$("generateMasterImage").onclick=()=>generateImageFromPrompt(combinedMasterImagePrompt(),$("imageSeed").value,$("masterImageStatus"),$("masterGeneratedImage"),$("generateMasterImage"));
+const IMAGE_PROMPT_SETTINGS="zoya-image-prompt-settings-v1";
+try{const saved=JSON.parse(localStorage.getItem(IMAGE_PROMPT_SETTINGS)||"{}");if(saved.character)$("imagePrompt").value=saved.character;if(saved.scene!==undefined)$("imageScenePrompt").value=saved.scene;if(saved.style)$("imageStylePrompt").value=saved.style}catch{}
+function saveImagePromptSettings(){localStorage.setItem(IMAGE_PROMPT_SETTINGS,JSON.stringify({character:$("imagePrompt").value,scene:$("imageScenePrompt").value,style:$("imageStylePrompt").value}))}
+["imagePrompt","imageScenePrompt","imageStylePrompt"].forEach(id=>$(id).addEventListener("input",saveImagePromptSettings));
 renderMessages();renderCharacters();renderCharacterImageShortcuts();renderImageLibrary();renderSavedPrompts();checkStatus();

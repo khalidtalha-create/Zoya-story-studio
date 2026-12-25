@@ -59,8 +59,14 @@
         <div class="section-heading"><div><div class="eyebrow">VISUAL ARCHIVE</div><h2>Images</h2></div></div>
         <div class="scene-note">Generate images directly with Cloudflare FLUX.2 Klein, use your saved character reference, and keep every result in your Visual Archive. Perchance remains available as an alternative.</div>
         <div class="image-tool-card">
-          <div class="eyebrow">ZOYA · MASTER DESCRIPTION</div>
-          <textarea id="imagePrompt" rows="8" aria-label="Image prompt">Photorealistic cinematic dark-fantasy portrait of Zoya Draken, approximately 27 years old, exceptionally beautiful with refined aristocratic features, very pale cool-undertoned skin, striking clear blue eyes and shoulder-length wavy white hair. Slender, delicate physique, not muscular or bulky. Numerous permanent healed scars across her torso, back, arms and legs, visibly distinctive and never absent. Immortal woman with a fierce, intelligent, proud expression. Realistic skin texture, natural anatomy, detailed eyes, dramatic cinematic lighting, high-end fantasy photography.</textarea>
+          <div class="eyebrow">CHARACTER · PERMANENT APPEARANCE</div>
+          <p class="hint">This describes who the character is. It is saved automatically and stays separate from individual scenes.</p>
+          <label class="field-label" for="imagePrompt">Character Master Description</label>
+          <textarea id="imagePrompt" rows="7" aria-label="Character master description">Zoya Draken, approximately 27 years old. Exceptionally beautiful, petite and slender, with a delicate, naturally feminine physique: small bust, narrow shoulders, slim arms, narrow waist, subtle hips and graceful legs. Not muscular, bulky or exaggeratedly curvy. Very pale porcelain skin with a cool undertone; striking crystalline blue eyes; shoulder-length naturally wavy silver-white hair; refined aristocratic avian facial features. Numerous permanent scars across her torso, back, arms and legs from eight years of captivity, experimentation and torture. Scars must remain visible wherever the skin is exposed and are never erased by supernatural healing. Immortal through resurrection, but can still suffer pain, injury and exhaustion. Proud, intelligent, commanding and emotionally complex.</textarea>
+          <label class="field-label" for="imageScenePrompt">Scene Prompt · what is happening?</label>
+          <textarea id="imageScenePrompt" rows="5" aria-label="Scene prompt" placeholder="Describe the action, pose, clothing, location, other characters and emotion for this particular image."></textarea>
+          <label class="field-label" for="imageStylePrompt">Style / Mood</label>
+          <textarea id="imageStylePrompt" rows="3" aria-label="Style and mood">Ultra-photorealistic live-action dark-fantasy film still. Realistic human anatomy, natural proportions, detailed skin and hair, believable fabrics, cinematic lighting, atmospheric composition. No illustration, anime, painting, 3D render, text or watermark.</textarea>
           <label class="field-label" for="imageSeed">Seed</label>
           <input id="imageSeed" inputmode="numeric" value="487293490" placeholder="Enter a seed if supported by the generator">
           <div class="image-actions">
