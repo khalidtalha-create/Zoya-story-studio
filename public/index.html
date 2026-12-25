@@ -20,6 +20,7 @@
       <button class="tab active" data-tab="story">Story</button>
       <button class="tab" data-tab="characters">Characters</button>
       <button class="tab" data-tab="lore">World lore</button>
+      <button class="tab" data-tab="images">Images</button>
     </nav>
 
     <main>
@@ -40,6 +41,32 @@
         <div class="section-heading"><div><div class="eyebrow">CAST</div><h2>Characters</h2></div><button class="text-button" id="addCharacter">＋ Add</button></div>
         <div id="characterList" class="card-list"></div>
         <p class="hint">Edit a character to change their role, personality or story instructions. These details are included with each AI turn.</p>
+      </section>
+
+      <section id="images" class="panel">
+        <div class="section-heading"><div><div class="eyebrow">VISUAL ARCHIVE</div><h2>Images</h2></div></div>
+        <div class="scene-note">Create images with Perchance, then bring your favourites back here. This first version organises prompts, your character reference and saved images; it does not run an image model itself.</div>
+        <div class="image-tool-card">
+          <div class="eyebrow">ZOYA · MASTER DESCRIPTION</div>
+          <textarea id="imagePrompt" rows="8" aria-label="Image prompt">Photorealistic cinematic dark-fantasy portrait of Zoya Draken, approximately 27 years old, exceptionally beautiful with refined aristocratic features, very pale cool-undertoned skin, striking clear blue eyes and shoulder-length wavy white hair. Slender, delicate physique, not muscular or bulky. Numerous permanent healed scars across her torso, back, arms and legs, visibly distinctive and never absent. Immortal woman with a fierce, intelligent, proud expression. Realistic skin texture, natural anatomy, detailed eyes, dramatic cinematic lighting, high-end fantasy photography.</textarea>
+          <label class="field-label" for="imageSeed">Seed</label>
+          <input id="imageSeed" inputmode="numeric" value="487293490" placeholder="Enter a seed if supported by the generator">
+          <div class="image-actions">
+            <button class="secondary-button" id="copyImagePrompt" type="button">Copy prompt</button>
+            <a class="send-button link-button" href="https://perchance.org/text-to-image-plugin" target="_blank" rel="noopener">Open Perchance ↗</a>
+          </div>
+          <p class="hint">In Perchance, paste the prompt and enter the seed in its seed control if available. A seed alone cannot guarantee the same face; use your saved reference image as well whenever the generator supports image guidance.</p>
+        </div>
+        <div class="image-tool-card">
+          <div class="section-heading"><div><div class="eyebrow">CHARACTER REFERENCE</div><h3>Approved Zoya portrait</h3></div><label class="upload-button" for="referenceUpload">Add image</label></div>
+          <input id="referenceUpload" type="file" accept="image/*" hidden>
+          <div id="referencePreview" class="reference-preview"><span>No reference image saved yet. Add the portrait you approved to keep it with the project.</span></div>
+        </div>
+        <div class="image-tool-card">
+          <div class="section-heading"><div><div class="eyebrow">YOUR COLLECTION</div><h3>Saved images</h3></div><label class="upload-button" for="galleryUpload">＋ Add images</label></div>
+          <input id="galleryUpload" type="file" accept="image/*" multiple hidden>
+          <div id="imageGallery" class="image-gallery"><p class="hint">Your generated images will appear here after you add them from Photos.</p></div>
+        </div>
       </section>
 
       <section id="lore" class="panel">
