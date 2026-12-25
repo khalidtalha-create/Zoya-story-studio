@@ -51,7 +51,7 @@ async function renderSavedPrompts(){const root=$("savedImagePrompts");if(!root)r
 
 
 function resizeReference(dataUrl,maxSide=510){return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>{const scale=Math.min(1,maxSide/Math.max(img.naturalWidth,img.naturalHeight));const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));const ctx=canvas.getContext("2d");ctx.drawImage(img,0,0,canvas.width,canvas.height);resolve(canvas.toDataURL("image/jpeg",0.86))};img.onerror=()=>reject(new Error("Could not read the saved character reference."));img.src=dataUrl})}
-async function getZoyaReference(){const items=await imageStore("readonly");const ref=items.find(x=>x.kind==="reference");return ref?.data?resizeReference(ref.data):null}
+async function getZoyaReferences(){const items=await imageStore("readonly");const refs=items.filter(x=>x.kind==="reference").slice(0,4);const resized=[];for(const ref of refs){if(ref?.data)resized.push(await resizeReference(ref.data))}return resized}
 function combinedMasterImagePrompt(){
  const character=$("imagePrompt").value.trim();
  const scene=$("imageScenePrompt").value.trim();
@@ -62,8 +62,8 @@ async function generateImageFromPrompt(prompt,seed,statusEl,resultEl,button){
  const clean=(prompt||"").trim();if(!clean){statusEl.textContent="Enter an image prompt first.";return}
  button.disabled=true;const oldLabel=button.textContent;button.textContent="Generating…";statusEl.textContent="Sending prompt to Cloudflare FLUX.2 Klein. This can take a little while…";resultEl.hidden=true;resultEl.innerHTML="";
  try{
-   let referenceImage=null;try{referenceImage=await getZoyaReference()}catch{}
-   const response=await fetch("/api/generate-image",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:clean,seed:$("imageSeed")?.value||"",referenceImage})});
+   let referenceImages=[];try{referenceImages=await getZoyaReferences()}catch{}
+   const response=await fetch("/api/generate-image",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:clean,seed:$("imageSeed")?.value||"",referenceImages})});
    const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Image generation failed.");if(!data.image)throw new Error("The image service returned no image.");
    const saved={id:crypto.randomUUID(),kind:"gallery",name:`Generated · ${new Date().toLocaleString()}`,data:data.image,created:Date.now(),prompt:clean,model:data.model||"Cloudflare FLUX.2 Klein 4B"};await imageStore("readwrite",saved);await renderImageLibrary();
    const img=document.createElement("img");img.src=data.image;img.alt="Generated dark fantasy image";resultEl.append(img);resultEl.hidden=false;statusEl.textContent="Image generated and saved to your Visual Archive.";
@@ -112,11 +112,47 @@ function openImageDB(){return new Promise((resolve,reject)=>{const req=indexedDB
 async function imageStore(mode, value){const db=await openImageDB();return new Promise((resolve,reject)=>{const tx=db.transaction("images",mode);const store=tx.objectStore("images");let req;if(mode==="readonly")req=store.getAll();else if(value?.delete)req=store.delete(value.delete);else req=store.put(value);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);tx.oncomplete=()=>db.close();tx.onerror=()=>reject(tx.error)})}
 function fileAsDataURL(file){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file)})}
 async function renderImageLibrary(){
-  try{const items=await imageStore("readonly");const reference=items.find(x=>x.kind==="reference");const preview=$("referencePreview");preview.innerHTML="";if(reference){const img=document.createElement("img");img.src=reference.data;img.alt="Saved Zoya reference portrait";preview.append(img);const remove=document.createElement("button");remove.className="edit-button";remove.textContent="Remove reference";remove.onclick=async()=>{await imageStore("readwrite",{delete:reference.id});renderImageLibrary()};preview.append(remove)}else preview.textContent="No reference image saved yet. Add the portrait you approved to keep it with the project.";
-    const gallery=$("imageGallery");gallery.innerHTML="";const saved=items.filter(x=>x.kind==="gallery").sort((a,b)=>b.created-a.created);if(!saved.length){gallery.innerHTML='<p class="hint">Your generated images will appear here after you add them from Photos.</p>';return}saved.forEach(item=>{const card=document.createElement("div");card.className="gallery-item";const img=document.createElement("img");img.src=item.data;img.alt=item.name||"Saved generated image";const del=document.createElement("button");del.textContent="Remove";del.onclick=async()=>{await imageStore("readwrite",{delete:item.id});renderImageLibrary()};card.append(img,del);gallery.append(card)})
+  try{
+    const items=await imageStore("readonly");
+    const references=items.filter(x=>x.kind==="reference").sort((a,b)=>(a.created||0)-(b.created||0));
+    const preview=$("referencePreview");preview.innerHTML="";
+    if(references.length){
+      const grid=document.createElement("div");grid.className="reference-grid";
+      references.forEach((reference,index)=>{
+        const card=document.createElement("div");card.className="reference-card";
+        const img=document.createElement("img");img.src=reference.data;img.alt=reference.name||`Zoya identity reference ${index+1}`;
+        const caption=document.createElement("span");caption.textContent=reference.name||`Reference ${index+1}`;
+        const remove=document.createElement("button");remove.className="edit-button";remove.textContent="Remove";remove.onclick=async()=>{await imageStore("readwrite",{delete:reference.id});renderImageLibrary()};
+        card.append(img,caption,remove);grid.append(card);
+      });preview.append(grid);
+    }else preview.textContent="No reference images selected yet. Use images from Saved Images below or upload from Photos.";
+    const gallery=$("imageGallery");gallery.innerHTML="";
+    const saved=items.filter(x=>x.kind==="gallery").sort((a,b)=>b.created-a.created);
+    if(!saved.length){gallery.innerHTML='<p class="hint">Your generated images will appear here after you add them from Photos.</p>';return}
+    saved.forEach(item=>{
+      const card=document.createElement("div");card.className="gallery-item";
+      const img=document.createElement("img");img.src=item.data;img.alt=item.name||"Saved generated image";
+      const actions=document.createElement("div");actions.className="gallery-reference-actions";
+      const isReference=references.some(r=>r.sourceId===item.id);
+      const use=document.createElement("button");use.textContent=isReference?"Already a reference":"Use as reference";use.disabled=isReference||references.length>=4;
+      use.onclick=async()=>{const latest=await imageStore("readonly");if(latest.filter(x=>x.kind==="reference").length>=4)return;await imageStore("readwrite",{id:crypto.randomUUID(),kind:"reference",sourceId:item.id,name:item.name||"Saved reference",data:item.data,created:Date.now()});renderImageLibrary()};
+      const del=document.createElement("button");del.textContent="Remove";del.onclick=async()=>{await imageStore("readwrite",{delete:item.id});renderImageLibrary()};
+      actions.append(use,del);card.append(img,actions);gallery.append(card);
+    });
   }catch{$("referencePreview").textContent="Image storage is unavailable in this browser."}
 }
-async function saveImageFiles(files,kind){for(const file of files){if(!file.type.startsWith("image/"))continue;const data=await fileAsDataURL(file);await imageStore("readwrite",{id:crypto.randomUUID(),kind,name:file.name,data,created:Date.now()});if(kind==="reference")break}await renderImageLibrary()}
+async function saveImageFiles(files,kind){
+  let count=(await imageStore("readonly")).filter(x=>x.kind==="reference").length;
+  for(const file of files){
+    if(!file.type.startsWith("image/"))continue;
+    if(kind==="reference"&&count>=4)break;
+    const data=await fileAsDataURL(file);
+    await imageStore("readwrite",{id:crypto.randomUUID(),kind,name:file.name,data,created:Date.now()});
+    if(kind==="reference")count++;
+  }
+  await renderImageLibrary();
+}
+
 $("referenceUpload").addEventListener("change",e=>{if(e.target.files?.length)saveImageFiles(e.target.files,"reference");e.target.value=""});
 $("galleryUpload").addEventListener("change",e=>{if(e.target.files?.length)saveImageFiles(e.target.files,"gallery");e.target.value=""});
 $("copyImagePrompt").onclick=async()=>{try{await navigator.clipboard.writeText(combinedMasterImagePrompt());$("copyImagePrompt").textContent="Copied ✓";setTimeout(()=>$("copyImagePrompt").textContent="Copy prompt",1300)}catch{$("imagePrompt").focus();$("imagePrompt").select();$("copyImagePrompt").textContent="Select and copy"}};
