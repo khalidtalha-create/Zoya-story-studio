@@ -29,11 +29,32 @@ function renderCharacters(){
   $("characterList").innerHTML="";
   state.characters.forEach(c=>{const card=document.createElement("div");card.className="character-card";const info=document.createElement("div");const h=document.createElement("h3");h.textContent=c.name;const p=document.createElement("p");p.textContent=c.role;info.append(h,p);const b=document.createElement("button");b.className="edit-button";b.textContent="Edit";b.onclick=()=>editCharacter(c.id);card.append(info,b);$("characterList").append(card)});
 }
+function renderCharacterImageShortcuts(){
+ const root=$("characterImageShortcuts");if(!root)return;root.innerHTML="";
+ state.characters.forEach(c=>{const b=document.createElement("button");b.type="button";b.className="character-image-chip";b.textContent=c.name;b.onclick=()=>prepareStoryImage({characterIds:[c.id],title:c.name});root.append(b)});
+}
+function recentSceneContext(){return state.messages.slice(-10).map(m=>`${m.role==="user"?"USER":"STORYTELLER"}: ${m.content}`).join("\n\n")||"No story conversation has started yet."}
+function visualDescription(c){const n=c.name.toLowerCase();if(n.includes("zoya"))return "Zoya Draken, approximately 27; exceptionally beautiful, slender and delicate, not muscular or bulky; very pale cool-undertoned skin; striking blue eyes; shoulder-length wavy white hair; refined aristocratic avian facial features. Numerous permanent healed scars across torso, back, arms and legs from eight years of captivity, experimentation and torture. Preserve her scars wherever visible; supernatural healing never erases them. Luminous cobalt-blue blood. Preserve her established face and proportions; do not redesign her.";if(n.includes("geji"))return "Geji, female immortal vampire; Zoya's lover, closest companion and second-in-command; the continent's finest swordsman. Confident, intelligent, fiercely loyal and protective, sharp-witted, dry-humoured and mischievous. Do not invent physical features not established in her profile.";if(n.includes("zul"))return "Zul, immensely powerful, ruthless, calculating and sadistic conqueror, manipulative and accustomed to absolute control. Do not invent physical features not established in her profile.";return `${c.name}. Role: ${c.role||"Not specified."} Personality: ${c.personality||"Not specified."} Use only established physical details; do not invent a fixed appearance.`}
+function prepareStoryImage(options={}){
+ const selected=(options.characterIds||[]).map(id=>state.characters.find(c=>c.id===id)).filter(Boolean);
+ const scene=recentSceneContext();
+ const relevant=state.characters.filter(c=>selected.some(x=>x.id===c.id)||new RegExp(c.name.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"i").test(scene));
+ const cast=(relevant.length?relevant:selected.length?selected:state.characters.filter(c=>/zoya|geji|zul/i.test(c.name))).map(visualDescription).join("\n\n");
+ const instruction=(options.instruction||"").trim();
+ const prompt=["Create a photorealistic, cinematic dark-fantasy image for Zoya Story Studio. High-end fantasy film still, believable anatomy, realistic skin and fabric textures, expressive faces, detailed environment, dramatic natural lighting. No text, captions, watermarks or logos.","ESTABLISHED CHARACTER APPEARANCES (preserve canon):\n"+cast,"RECENT STORY CONTEXT (use for continuity, location, clothing and emotion; depict only supported details):\n"+scene.slice(-10000),instruction?"IMAGE INSTRUCTIONS FROM THE USER:\n"+instruction:"IMAGE INSTRUCTIONS: Depict the most recent scene faithfully, capturing its defining action and emotion.","Maintain established canon. Do not omit Zoya's permanent scars when visible. Do not add unrelated characters or events."].join("\n\n");
+ $("imagePromptTitle").textContent=options.title||(instruction?"Custom scene":"Current story scene");$("storyImagePrompt").value=prompt;$("imagePromptPanel").hidden=false;$("imagePromptStatus").textContent="Prompt prepared from your story context. Edit it, then copy it to Perchance.";$("imagePromptPanel").scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+function handleDrawImageCommand(){const input=$("userInput"),match=input.value.trim().match(/^draw\s+image\b[\s:—–,-]*(.*)$/i);if(!match)return false;const instruction=(match[1]||"").trim().replace(/^of\s+/i,"");input.value="";prepareStoryImage({instruction,title:instruction?"Custom scene":"Current story scene"});$("statusText").textContent="Image prompt prepared · story unchanged";return true}
+async function copyStoryImagePrompt(){try{await navigator.clipboard.writeText($("storyImagePrompt").value);$("imagePromptStatus").textContent="Copied. Open Perchance and paste the prompt."}catch{$("storyImagePrompt").focus();$("storyImagePrompt").select();$("imagePromptStatus").textContent="Select the highlighted prompt and copy it."}}
+async function saveStoryImagePrompt(){const prompt=$("storyImagePrompt").value.trim();if(!prompt)return;try{await imageStore("readwrite",{id:crypto.randomUUID(),kind:"prompt",name:$("imagePromptTitle").textContent||"Story image prompt",prompt,created:Date.now()});$("imagePromptStatus").textContent="Prompt saved to Visual Archive.";await renderSavedPrompts()}catch{$("imagePromptStatus").textContent="Could not save this prompt in this browser."}}
+async function renderSavedPrompts(){const root=$("savedImagePrompts");if(!root)return;try{const prompts=(await imageStore("readonly")).filter(x=>x.kind==="prompt").sort((a,b)=>b.created-a.created);root.innerHTML="";if(!prompts.length){root.innerHTML='<p class="hint">Prompts you save from Story will appear here.</p>';return}prompts.forEach(item=>{const card=document.createElement("div"),title=document.createElement("strong"),preview=document.createElement("p"),actions=document.createElement("div"),load=document.createElement("button"),remove=document.createElement("button");card.className="saved-prompt-card";title.textContent=item.name||"Saved prompt";preview.textContent=item.prompt.slice(0,180)+(item.prompt.length>180?"…":"");actions.className="saved-prompt-actions";load.className=remove.className="edit-button";load.textContent="Open";remove.textContent="Delete";load.onclick=()=>{$("imagePromptTitle").textContent=item.name||"Saved prompt";$("storyImagePrompt").value=item.prompt;$("imagePromptPanel").hidden=false;document.querySelector('[data-tab="story"]').click();$("imagePromptPanel").scrollIntoView({behavior:"smooth",block:"nearest"})};remove.onclick=async()=>{await imageStore("readwrite",{delete:item.id});renderSavedPrompts()};actions.append(load,remove);card.append(title,preview,actions);root.append(card)})}catch{root.textContent="Saved prompts are unavailable in this browser."}}
+
 function systemPrompt(){
   const cast=state.characters.map(c=>`${c.name}\nRole: ${c.role}\nPersonality: ${c.personality}`).join("\n\n");
   return `You are the storyteller and roleplay narrator for a mature, character-driven dark fantasy. Respect established canon and continuity. Keep characters autonomous, with independent motives, voices and agency; do not make them automatically agree with the user. Do not control the user's character or decide their thoughts/actions unless asked. Let consequences persist. Balance dialogue, action, atmosphere and emotional depth; avoid repetitive summaries and rushing through scenes. Preserve the distinction between immortality and invulnerability. Never erase Zoya's permanent scars.\n\nWORLD LORE:\n${state.lore}\n\nCHARACTERS:\n${cast}\n\nContinue the story from the conversation. Treat the latest user message as the next roleplay contribution.`;
 }
 async function send(){
+  if(handleDrawImageCommand())return;
   const input=$("userInput"), text=input.value.trim();if(!text)return;
   state.messages.push({role:"user",content:text});input.value="";persist();renderMessages();
   const btn=$("sendButton");btn.disabled=true;btn.textContent="Thinking…";$("statusText").textContent="Waiting for the storyteller…";
@@ -52,9 +73,9 @@ $("characterForm").addEventListener("submit",e=>{
   if(e.submitter?.value!=="save")return;
   e.preventDefault();const id=$("characterId").value||crypto.randomUUID();const item={id,name:$("characterName").value.trim(),role:$("characterRole").value.trim(),personality:$("characterPersonality").value.trim()};
   const index=state.characters.findIndex(c=>c.id===id);if(index>=0)state.characters[index]=item;else state.characters.push(item);
-  persist();renderCharacters();$("characterDialog").close();
+  persist();renderCharacters();renderCharacterImageShortcuts();$("characterDialog").close();
 });
-$("deleteCharacter").onclick=()=>{const id=$("characterId").value;state.characters=state.characters.filter(c=>c.id!==id);persist();renderCharacters();$("characterDialog").close()};
+$("deleteCharacter").onclick=()=>{const id=$("characterId").value;state.characters=state.characters.filter(c=>c.id!==id);persist();renderCharacters();renderCharacterImageShortcuts();$("characterDialog").close()};
 $("addCharacter").onclick=()=>{$("characterDialogTitle").textContent="Add character";$("characterId").value="";$("characterName").value="";$("characterRole").value="";$("characterPersonality").value="";$("deleteCharacter").hidden=true;$("characterDialog").showModal()};
 $("sendButton").onclick=send;$("userInput").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});
 $("newStory").onclick=()=>{if(confirm("Start a new story? Your current chapter will be cleared.")){state.messages=[];persist();renderMessages()}};
@@ -77,4 +98,8 @@ async function saveImageFiles(files,kind){for(const file of files){if(!file.type
 $("referenceUpload").addEventListener("change",e=>{if(e.target.files?.length)saveImageFiles(e.target.files,"reference");e.target.value=""});
 $("galleryUpload").addEventListener("change",e=>{if(e.target.files?.length)saveImageFiles(e.target.files,"gallery");e.target.value=""});
 $("copyImagePrompt").onclick=async()=>{try{await navigator.clipboard.writeText($("imagePrompt").value);$("copyImagePrompt").textContent="Copied ✓";setTimeout(()=>$("copyImagePrompt").textContent="Copy prompt",1300)}catch{$("imagePrompt").focus();$("imagePrompt").select();$("copyImagePrompt").textContent="Select and copy"}};
-renderMessages();renderCharacters();renderImageLibrary();checkStatus();
+$("drawImageButton").onclick=()=>{const value=$("userInput").value.trim();const instruction=value.replace(/^draw\s+image\b[\s:—–,-]*/i,"").replace(/^of\s+/i,"");prepareStoryImage({instruction,title:value?"Custom scene":"Current story scene"});};
+$("closeImagePrompt").onclick=()=>{$("imagePromptPanel").hidden=true};
+$("copyStoryImagePrompt").onclick=copyStoryImagePrompt;
+$("saveStoryImagePrompt").onclick=saveStoryImagePrompt;
+renderMessages();renderCharacters();renderCharacterImageShortcuts();renderImageLibrary();renderSavedPrompts();checkStatus();
