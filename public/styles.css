@@ -35,3 +35,5 @@ dialog{width:min(92vw,520px);background:#191c26;color:var(--text);border:1px sol
 .saved-prompt-card p{font-size:11px;line-height:1.45;color:var(--muted);overflow-wrap:anywhere;margin:6px 0 10px}
 .saved-prompt-actions{display:flex;gap:8px}
 @media(max-width:420px){.quick-image-bar{align-items:flex-start;flex-direction:column;gap:5px}.character-image-shortcuts{width:100%}.composer-bottom{align-items:flex-end}.composer-bottom>span{max-width:38%;font-size:10px}.composer-buttons{gap:6px}.composer-buttons button{padding:9px 11px;font-size:12px}}
+
+.generated-image-result{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:8px;background:#10121a}.generated-image-result[hidden]{display:none}.generated-image-result img{display:block;width:100%;height:auto;max-height:620px;object-fit:contain;border-radius:8px}.image-actions button:disabled{opacity:.6;cursor:wait}

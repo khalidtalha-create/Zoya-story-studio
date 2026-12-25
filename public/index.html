@@ -40,10 +40,11 @@
           <div class="composer-bottom"><span id="statusText">Your story is saved on this device.</span><div class="composer-buttons"><button id="drawImageButton" class="secondary-button draw-button" type="button">▧ Draw image</button><button id="sendButton" class="send-button">Send ↑</button></div></div>
           <div id="imagePromptPanel" class="image-prompt-panel" hidden>
             <div class="prompt-panel-heading"><div><div class="eyebrow">IMAGE PROMPT READY</div><strong id="imagePromptTitle">Current scene</strong></div><button id="closeImagePrompt" class="icon-button" type="button" aria-label="Close image prompt">✕</button></div>
-            <p class="hint">Review or edit this prompt. Copy it into Perchance to render the image; image generation is not yet connected directly to this app.</p>
+            <p class="hint">Generate an image here, or copy the prompt to use another generator. Your saved Zoya reference will be used when available.</p>
             <textarea id="storyImagePrompt" rows="9" aria-label="Prepared image prompt"></textarea>
-            <div class="image-actions"><button id="copyStoryImagePrompt" class="secondary-button" type="button">Copy prompt</button><button id="saveStoryImagePrompt" class="secondary-button" type="button">Save prompt</button><a class="send-button link-button" href="https://perchance.org/text-to-image-plugin" target="_blank" rel="noopener">Open Perchance ↗</a></div>
+            <div class="image-actions"><button id="generateStoryImage" class="send-button" type="button">Generate image</button><button id="copyStoryImagePrompt" class="secondary-button" type="button">Copy prompt</button><button id="saveStoryImagePrompt" class="secondary-button" type="button">Save prompt</button><a class="secondary-button link-button" href="https://perchance.org/text-to-image-plugin" target="_blank" rel="noopener">Perchance ↗</a></div>
             <div id="imagePromptStatus" class="hint" aria-live="polite"></div>
+            <div id="storyGeneratedImage" class="generated-image-result" hidden></div>
           </div>
         </div>
       </section>
@@ -56,17 +57,20 @@
 
       <section id="images" class="panel">
         <div class="section-heading"><div><div class="eyebrow">VISUAL ARCHIVE</div><h2>Images</h2></div></div>
-        <div class="scene-note">Create images with Perchance, then bring your favourites back here. This first version organises prompts, your character reference and saved images; it does not run an image model itself.</div>
+        <div class="scene-note">Generate images directly with Cloudflare FLUX.2 Klein, use your saved character reference, and keep every result in your Visual Archive. Perchance remains available as an alternative.</div>
         <div class="image-tool-card">
           <div class="eyebrow">ZOYA · MASTER DESCRIPTION</div>
           <textarea id="imagePrompt" rows="8" aria-label="Image prompt">Photorealistic cinematic dark-fantasy portrait of Zoya Draken, approximately 27 years old, exceptionally beautiful with refined aristocratic features, very pale cool-undertoned skin, striking clear blue eyes and shoulder-length wavy white hair. Slender, delicate physique, not muscular or bulky. Numerous permanent healed scars across her torso, back, arms and legs, visibly distinctive and never absent. Immortal woman with a fierce, intelligent, proud expression. Realistic skin texture, natural anatomy, detailed eyes, dramatic cinematic lighting, high-end fantasy photography.</textarea>
           <label class="field-label" for="imageSeed">Seed</label>
           <input id="imageSeed" inputmode="numeric" value="487293490" placeholder="Enter a seed if supported by the generator">
           <div class="image-actions">
+            <button class="send-button" id="generateMasterImage" type="button">Generate image</button>
             <button class="secondary-button" id="copyImagePrompt" type="button">Copy prompt</button>
-            <a class="send-button link-button" href="https://perchance.org/text-to-image-plugin" target="_blank" rel="noopener">Open Perchance ↗</a>
+            <a class="secondary-button link-button" href="https://perchance.org/text-to-image-plugin" target="_blank" rel="noopener">Perchance ↗</a>
           </div>
-          <p class="hint">In Perchance, paste the prompt and enter the seed in its seed control if available. A seed alone cannot guarantee the same face; use your saved reference image as well whenever the generator supports image guidance.</p>
+          <div id="masterImageStatus" class="hint" aria-live="polite"></div>
+          <div id="masterGeneratedImage" class="generated-image-result" hidden></div>
+          <p class="hint">A saved Zoya reference is automatically supplied as an identity guide. FLUX.2 supports up to four reference images; this first integration uses the approved Zoya portrait.</p>
         </div>
         <div class="image-tool-card">
           <div class="section-heading"><div><div class="eyebrow">CHARACTER REFERENCE</div><h3>Approved Zoya portrait</h3></div><label class="upload-button" for="referenceUpload">Add image</label></div>

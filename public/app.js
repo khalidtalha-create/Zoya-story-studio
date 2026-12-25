@@ -49,6 +49,22 @@ async function copyStoryImagePrompt(){try{await navigator.clipboard.writeText($(
 async function saveStoryImagePrompt(){const prompt=$("storyImagePrompt").value.trim();if(!prompt)return;try{await imageStore("readwrite",{id:crypto.randomUUID(),kind:"prompt",name:$("imagePromptTitle").textContent||"Story image prompt",prompt,created:Date.now()});$("imagePromptStatus").textContent="Prompt saved to Visual Archive.";await renderSavedPrompts()}catch{$("imagePromptStatus").textContent="Could not save this prompt in this browser."}}
 async function renderSavedPrompts(){const root=$("savedImagePrompts");if(!root)return;try{const prompts=(await imageStore("readonly")).filter(x=>x.kind==="prompt").sort((a,b)=>b.created-a.created);root.innerHTML="";if(!prompts.length){root.innerHTML='<p class="hint">Prompts you save from Story will appear here.</p>';return}prompts.forEach(item=>{const card=document.createElement("div"),title=document.createElement("strong"),preview=document.createElement("p"),actions=document.createElement("div"),load=document.createElement("button"),remove=document.createElement("button");card.className="saved-prompt-card";title.textContent=item.name||"Saved prompt";preview.textContent=item.prompt.slice(0,180)+(item.prompt.length>180?"…":"");actions.className="saved-prompt-actions";load.className=remove.className="edit-button";load.textContent="Open";remove.textContent="Delete";load.onclick=()=>{$("imagePromptTitle").textContent=item.name||"Saved prompt";$("storyImagePrompt").value=item.prompt;$("imagePromptPanel").hidden=false;document.querySelector('[data-tab="story"]').click();$("imagePromptPanel").scrollIntoView({behavior:"smooth",block:"nearest"})};remove.onclick=async()=>{await imageStore("readwrite",{delete:item.id});renderSavedPrompts()};actions.append(load,remove);card.append(title,preview,actions);root.append(card)})}catch{root.textContent="Saved prompts are unavailable in this browser."}}
 
+
+function resizeReference(dataUrl,maxSide=510){return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>{const scale=Math.min(1,maxSide/Math.max(img.naturalWidth,img.naturalHeight));const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));const ctx=canvas.getContext("2d");ctx.drawImage(img,0,0,canvas.width,canvas.height);resolve(canvas.toDataURL("image/jpeg",0.86))};img.onerror=()=>reject(new Error("Could not read the saved character reference."));img.src=dataUrl})}
+async function getZoyaReference(){const items=await imageStore("readonly");const ref=items.find(x=>x.kind==="reference");return ref?.data?resizeReference(ref.data):null}
+async function generateImageFromPrompt(prompt,seed,statusEl,resultEl,button){
+ const clean=(prompt||"").trim();if(!clean){statusEl.textContent="Enter an image prompt first.";return}
+ button.disabled=true;const oldLabel=button.textContent;button.textContent="Generating…";statusEl.textContent="Sending prompt to Cloudflare FLUX.2 Klein. This can take a little while…";resultEl.hidden=true;resultEl.innerHTML="";
+ try{
+   let referenceImage=null;try{referenceImage=await getZoyaReference()}catch{}
+   const response=await fetch("/api/generate-image",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:clean,seed:$("imageSeed")?.value||"",referenceImage})});
+   const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Image generation failed.");if(!data.image)throw new Error("The image service returned no image.");
+   const saved={id:crypto.randomUUID(),kind:"gallery",name:`Generated · ${new Date().toLocaleString()}`,data:data.image,created:Date.now(),prompt:clean,model:data.model||"Cloudflare FLUX.2 Klein 4B"};await imageStore("readwrite",saved);await renderImageLibrary();
+   const img=document.createElement("img");img.src=data.image;img.alt="Generated dark fantasy image";resultEl.append(img);resultEl.hidden=false;statusEl.textContent="Image generated and saved to your Visual Archive.";
+ }catch(err){statusEl.textContent=err.message||"Image generation failed. Please try again."}
+ finally{button.disabled=false;button.textContent=oldLabel}
+}
+
 function systemPrompt(){
   const cast=state.characters.map(c=>`${c.name}\nRole: ${c.role}\nPersonality: ${c.personality}`).join("\n\n");
   return `You are the storyteller and roleplay narrator for a mature, character-driven dark fantasy. Respect established canon and continuity. Keep characters autonomous, with independent motives, voices and agency; do not make them automatically agree with the user. Do not control the user's character or decide their thoughts/actions unless asked. Let consequences persist. Balance dialogue, action, atmosphere and emotional depth; avoid repetitive summaries and rushing through scenes. Preserve the distinction between immortality and invulnerability. Never erase Zoya's permanent scars.\n\nWORLD LORE:\n${state.lore}\n\nCHARACTERS:\n${cast}\n\nContinue the story from the conversation. Treat the latest user message as the next roleplay contribution.`;
@@ -82,7 +98,7 @@ $("newStory").onclick=()=>{if(confirm("Start a new story? Your current chapter w
 $("loreText").value=state.lore;$("saveLore").onclick=()=>{state.lore=$("loreText").value;persist();$("saveLore").textContent="Saved ✓";setTimeout(()=>$("saveLore").textContent="Save",1200)};
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab,.panel").forEach(x=>x.classList.remove("active"));b.classList.add("active");$(b.dataset.tab).classList.add("active")});
 $("settingsOpen").onclick=()=>{$("settingsDialog").showModal();checkStatus()};$("refreshStatus").onclick=checkStatus;
-async function checkStatus(){try{const r=await fetch("/api/status");const d=await r.json();$("connectionStatus").textContent=d.configured?`Connected configuration found · ${d.model}`:"Not configured yet · add your provider details to the server's .env file."}catch{$("connectionStatus").textContent="Server status unavailable."}}
+async function checkStatus(){try{const r=await fetch("/api/status");const d=await r.json();$("connectionStatus").textContent=`Story AI: ${d.configured?"connected":"not configured"} · Image generation: ${d.imageConfigured?"connected":"not configured"}`}catch{$("connectionStatus").textContent="Server status unavailable."}}
 
 // Images are stored separately in IndexedDB so photographs do not inflate localStorage.
 const IMAGE_DB = "zoya-story-studio-images";
@@ -102,4 +118,6 @@ $("drawImageButton").onclick=()=>{const value=$("userInput").value.trim();const 
 $("closeImagePrompt").onclick=()=>{$("imagePromptPanel").hidden=true};
 $("copyStoryImagePrompt").onclick=copyStoryImagePrompt;
 $("saveStoryImagePrompt").onclick=saveStoryImagePrompt;
+$("generateStoryImage").onclick=()=>generateImageFromPrompt($("storyImagePrompt").value,$("imageSeed")?.value,$("imagePromptStatus"),$("storyGeneratedImage"),$("generateStoryImage"));
+$("generateMasterImage").onclick=()=>generateImageFromPrompt($("imagePrompt").value,$("imageSeed").value,$("masterImageStatus"),$("masterGeneratedImage"),$("generateMasterImage"));
 renderMessages();renderCharacters();renderCharacterImageShortcuts();renderImageLibrary();renderSavedPrompts();checkStatus();
