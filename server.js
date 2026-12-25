@@ -62,7 +62,7 @@ app.post("/api/generate-image", async (req, res) => {
     return res.status(503).json({ error: "Image generation is not configured. Add CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN in Render." });
   }
 
-  const { prompt, seed, referenceImage } = req.body || {};
+  const { prompt, seed, referenceImage, referenceImages } = req.body || {};
   if (typeof prompt !== "string" || !prompt.trim()) {
     return res.status(400).json({ error: "Enter an image prompt first." });
   }
@@ -79,15 +79,22 @@ app.post("/api/generate-image", async (req, res) => {
       form.append("seed", String(Math.trunc(Number(seed))));
     }
 
-    if (typeof referenceImage === "string" && referenceImage.startsWith("data:image/")) {
-      const match = referenceImage.match(/^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/);
-      if (!match) return res.status(400).json({ error: "The saved reference image format is not supported. Use PNG, JPEG or WebP." });
+    const suppliedReferences = Array.isArray(referenceImages) ? referenceImages.slice(0, 4) : (typeof referenceImage === "string" ? [referenceImage] : []);
+    const referenceInstructions = [];
+    for (let index = 0; index < suppliedReferences.length; index++) {
+      const value = suppliedReferences[index];
+      if (typeof value !== "string" || !value.startsWith("data:image/")) continue;
+      const match = value.match(/^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/);
+      if (!match) return res.status(400).json({ error: "A reference image format is not supported. Use PNG, JPEG or WebP." });
       const mime = match[1];
       const bytes = Buffer.from(match[2], "base64");
-      if (bytes.length > 2 * 1024 * 1024) return res.status(413).json({ error: "The reference image is too large. Please use a smaller image." });
+      if (bytes.length > 2 * 1024 * 1024) return res.status(413).json({ error: "A reference image is too large. Please use a smaller image." });
       const ext = mime === "image/jpeg" ? "jpg" : mime.split("/")[1];
-      form.append("input_image_0", new Blob([bytes], { type: mime }), `reference.${ext}`);
-      form.set("prompt", `${prompt.trim()}\n\nREFERENCE IMAGE INSTRUCTION: Use reference image 0 as the identity reference for Zoya wherever she appears. Preserve her facial identity and distinctive appearance while following the scene description.`);
+      form.append(`input_image_${index}`, new Blob([bytes], { type: mime }), `zoya-reference-${index + 1}.${ext}`);
+      referenceInstructions.push(`Reference image ${index}: use as an identity guide. Preserve the same face, proportions, hair, skin tone and distinctive permanent scars. Use full-body references for physique and clothing details; use close-up references for facial identity.`);
+    }
+    if (referenceInstructions.length) {
+      form.set("prompt", `${prompt.trim()}\n\nIDENTITY REFERENCE INSTRUCTIONS:\n${referenceInstructions.join("\n")}`);
     }
 
     const endpoint = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/run/@cf/black-forest-labs/flux-2-klein-4b`;
