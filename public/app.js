@@ -60,13 +60,27 @@ function combinedMasterImagePrompt(){
 }
 async function generateImageFromPrompt(prompt,seed,statusEl,resultEl,button){
  const clean=(prompt||"").trim();if(!clean){statusEl.textContent="Enter an image prompt first.";return}
- button.disabled=true;const oldLabel=button.textContent;button.textContent="Generating…";statusEl.textContent="Sending prompt to Cloudflare FLUX.2 Klein. This can take a little while…";resultEl.hidden=true;resultEl.innerHTML="";
+ if(clean.length>4000){statusEl.textContent="Qwen prompts must be 4,000 characters or fewer.";return}
+ button.disabled=true;const oldLabel=button.textContent;button.textContent="Generating…";statusEl.textContent="Sending your prompt to Qwen Image 2.1 on ZeroGPU. The queue may affect waiting time…";resultEl.hidden=true;resultEl.innerHTML="";
  try{
    let referenceImages=[];try{referenceImages=await getZoyaReferences()}catch{}
-   const response=await fetch("/api/generate-image",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:clean,seed:$("imageSeed")?.value||"",referenceImages})});
-   const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Image generation failed.");if(!data.image)throw new Error("The image service returned no image.");
-   const saved={id:crypto.randomUUID(),kind:"gallery",name:`Generated · ${new Date().toLocaleString()}`,data:data.image,created:Date.now(),prompt:clean,model:data.model||"Cloudflare FLUX.2 Klein 4B"};await imageStore("readwrite",saved);await renderImageLibrary();
-   const img=document.createElement("img");img.src=data.image;img.alt="Generated dark fantasy image";resultEl.append(img);resultEl.hidden=false;statusEl.textContent="Image generated and saved to your Visual Archive.";
+   const mode=$("qwenMode")?.value||"Create an image";
+   if(mode==="Edit an image"&&!referenceImages.length)throw new Error("Select at least one reference image before choosing Edit an image.");
+   const qwenPayload={prompt:clean,seed:seed||"",referenceImage:referenceImages[0]||null,mode,aspectRatio:$("qwenAspect")?.value||"Square · 1:1 (1024x1024)",steps:Number($("qwenSteps")?.value||40)};
+   let response=await fetch("/api/generate-qwen",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(qwenPayload)});
+   let data=await response.json().catch(()=>({}));
+   if(!response.ok){
+     const qwenError=data.error||"Qwen generation failed.";
+     statusEl.textContent=`Qwen unavailable (${qwenError}). Trying Cloudflare fallback…`;
+     response=await fetch("/api/generate-image",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:clean,seed:seed||"",referenceImages})});
+     data=await response.json().catch(()=>({}));
+     if(!response.ok)throw new Error(`Qwen: ${qwenError} Cloudflare fallback: ${data.error||"also failed."}`);
+     data.fallback=true;
+   }
+   if(!data.image)throw new Error("The image service returned no image.");
+   const saved={id:crypto.randomUUID(),kind:"gallery",name:`Generated · ${new Date().toLocaleString()}`,data:data.image,created:Date.now(),prompt:clean,model:data.model||"Qwen Image 2.1",seed:data.seed??seed??null,details:data.details||"",fallback:Boolean(data.fallback)};await imageStore("readwrite",saved);await renderImageLibrary();
+   const img=document.createElement("img");img.src=data.image;img.alt="Generated dark fantasy image";resultEl.append(img);resultEl.hidden=false;
+   statusEl.textContent=data.fallback?"Qwen was unavailable; Cloudflare generated the image. Saved to your Visual Archive.":`Generated with ${data.model||"Qwen Image 2.1"}${data.details?" · "+data.details:""}. Saved to your Visual Archive.`;
  }catch(err){statusEl.textContent=err.message||"Image generation failed. Please try again."}
  finally{button.disabled=false;button.textContent=oldLabel}
 }
@@ -104,7 +118,7 @@ $("newStory").onclick=()=>{if(confirm("Start a new story? Your current chapter w
 $("loreText").value=state.lore;$("saveLore").onclick=()=>{state.lore=$("loreText").value;persist();$("saveLore").textContent="Saved ✓";setTimeout(()=>$("saveLore").textContent="Save",1200)};
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab,.panel").forEach(x=>x.classList.remove("active"));b.classList.add("active");$(b.dataset.tab).classList.add("active")});
 $("settingsOpen").onclick=()=>{$("settingsDialog").showModal();checkStatus()};$("refreshStatus").onclick=checkStatus;
-async function checkStatus(){try{const r=await fetch("/api/status");const d=await r.json();$("connectionStatus").textContent=`Story AI: ${d.configured?"connected":"not configured"} · Image generation: ${d.imageConfigured?"connected":"not configured"}`}catch{$("connectionStatus").textContent="Server status unavailable."}}
+async function checkStatus(){try{const r=await fetch("/api/status");const d=await r.json();$("connectionStatus").textContent=`Story AI: ${d.configured?"connected":"not configured"} · Image generation: ${d.qwenConfigured?"Qwen ready":"Qwen token missing"} · Cloudflare fallback: ${d.imageConfigured?"ready":"not configured"}`}catch{$("connectionStatus").textContent="Server status unavailable."}}
 
 // Images are stored separately in IndexedDB so photographs do not inflate localStorage.
 const IMAGE_DB = "zoya-story-studio-images";

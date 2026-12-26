@@ -57,7 +57,7 @@
 
       <section id="images" class="panel">
         <div class="section-heading"><div><div class="eyebrow">VISUAL ARCHIVE</div><h2>Images</h2></div></div>
-        <div class="scene-note">Generate images directly with Cloudflare FLUX.2 Klein, use your saved character reference, and keep every result in your Visual Archive. Perchance remains available as an alternative.</div>
+        <div class="scene-note">Generate with Qwen Image 2.1 on your private Hugging Face Space. Cloudflare FLUX.2 Klein is retained as an automatic fallback. Results are saved to your Visual Archive.</div>
         <div class="image-tool-card">
           <div class="eyebrow">CHARACTER · PERMANENT APPEARANCE</div>
           <p class="hint">This describes who the character is. It is saved automatically and stays separate from individual scenes.</p>
@@ -67,8 +67,14 @@
           <textarea id="imageScenePrompt" rows="5" aria-label="Scene prompt" placeholder="Describe the action, pose, clothing, location, other characters and emotion for this particular image."></textarea>
           <label class="field-label" for="imageStylePrompt">Style / Mood</label>
           <textarea id="imageStylePrompt" rows="3" aria-label="Style and mood">Ultra-photorealistic live-action dark-fantasy film still. Realistic human anatomy, natural proportions, detailed skin and hair, believable fabrics, cinematic lighting, atmospheric composition. No illustration, anime, painting, 3D render, text or watermark.</textarea>
-          <label class="field-label" for="imageSeed">Seed</label>
-          <input id="imageSeed" inputmode="numeric" value="487293490" placeholder="Enter a seed if supported by the generator">
+          <label class="field-label" for="qwenMode">Qwen generation mode</label>
+          <select id="qwenMode"><option>Create an image</option><option>Edit an image</option><option>Transparent PNG</option></select>
+          <label class="field-label" for="qwenAspect">Aspect ratio</label>
+          <select id="qwenAspect"><option>Square · 1:1 (1024x1024)</option><option>Landscape · 16:9 (1344x768)</option><option>Portrait · 9:16 (768x1344)</option><option>Landscape · 4:3 (1152x864)</option><option>Portrait · 3:4 (864x1152)</option></select>
+          <label class="field-label" for="qwenSteps">Quality steps (4–40)</label>
+          <input id="qwenSteps" type="number" min="4" max="40" step="1" value="40">
+          <label class="field-label" for="imageSeed">Seed (leave blank for random)</label>
+          <input id="imageSeed" inputmode="numeric" value="" placeholder="Random seed">
           <div class="image-actions">
             <button class="send-button" id="generateMasterImage" type="button">Generate image</button>
             <button class="secondary-button" id="copyImagePrompt" type="button">Copy prompt</button>
