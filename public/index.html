@@ -1,131 +1,81 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#11131a">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>Zoya Story Studio</title>
-  <link rel="manifest" href="/manifest.json">
-  <link rel="stylesheet" href="/styles.css">
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#11131a">
+  <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Zoya Story Studio</title><link rel="manifest" href="/manifest.json"><link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <div class="app-shell">
-    <header class="topbar">
-      <div><div class="eyebrow">PRIVATE STORY WORLD</div><h1>Zoya <span>Story Studio</span></h1></div>
-      <button class="icon-button" id="settingsOpen" aria-label="Settings">⚙</button>
-    </header>
-    <nav class="tabs" aria-label="Main navigation">
-      <button class="tab active" data-tab="story">Story</button>
-      <button class="tab" data-tab="characters">Characters</button>
-      <button class="tab" data-tab="lore">World lore</button>
-      <button class="tab" data-tab="images">Images</button>
-    </nav>
+<div class="app-shell">
+  <header class="topbar"><div><div class="eyebrow">PRIVATE STORY WORLD</div><h1>Zoya <span>Story Studio</span></h1><div class="subbrand">Zoya is the central protagonist · one shared canon</div></div><button class="icon-button" id="settingsOpen" aria-label="Settings">⚙</button></header>
+  <nav class="tabs" aria-label="Main navigation">
+    <button class="tab active" data-tab="story">Story</button><button class="tab" data-tab="characters">Characters</button><button class="tab" data-tab="lore">World Bible</button><button class="tab" data-tab="images">Image Studio</button>
+  </nav>
+  <main>
+    <section id="story" class="panel active">
+      <div class="story-heading"><div><div class="eyebrow">CENTRAL NARRATIVE</div><h2 id="chapterTitle">Beyond Zul's reach</h2></div><button class="text-button" id="newStory">＋ New story</button></div>
+      <div class="scene-note" id="sceneNote">Zoya is the default protagonist. Choose another character to explore the same world from their perspective.</div>
+      <div class="pov-panel"><div><div class="eyebrow">ACTIVE STORY POV</div><strong id="activePovName">Zoya Draken</strong><span id="activePovNote">Main protagonist · default perspective</span></div><button class="secondary-button" id="returnZoya">Return to Zoya</button></div>
+      <div class="story-shortcut-wrap"><div class="eyebrow">CHARACTER STORY SHORTCUTS</div><div id="characterStoryShortcuts" class="character-shortcuts"></div></div>
+      <div id="messages" class="messages" aria-live="polite"></div>
+      <div class="composer-wrap">
+        <div class="quick-image-bar"><span class="quick-image-label">DRAW CHARACTER</span><div id="characterImageShortcuts" class="character-image-shortcuts"></div></div>
+        <textarea id="userInput" rows="2" placeholder="Write the next beat, give an instruction, or type AUTO…"></textarea>
+        <div class="composer-bottom"><span id="statusText">Your story is saved on this device.</span><div class="composer-buttons"><button id="drawImageButton" class="secondary-button draw-button" type="button">▧ Draw image</button><button id="autoOnceButton" class="secondary-button" type="button">Continue</button><button id="autoModeButton" class="secondary-button" type="button">Auto mode</button><button id="sendButton" class="send-button" type="button">Send ↑</button></div></div>
+        <div id="imagePromptPanel" class="image-prompt-panel" hidden><div class="prompt-panel-heading"><div><div class="eyebrow">IMAGE PROMPT READY</div><strong id="imagePromptTitle">Current scene</strong></div><button id="closeImagePrompt" class="icon-button" type="button" aria-label="Close image prompt">✕</button></div><p class="hint">The selected characters' saved appearances and reference images guide the prompt. Generate here or edit the prompt first.</p><textarea id="storyImagePrompt" rows="9" aria-label="Prepared image prompt"></textarea><div class="image-actions"><button id="generateStoryImage" class="send-button" type="button">Generate image</button><button id="copyStoryImagePrompt" class="secondary-button" type="button">Copy prompt</button><button id="saveStoryImagePrompt" class="secondary-button" type="button">Save prompt</button></div><div id="imagePromptStatus" class="hint" aria-live="polite"></div><div id="storyGeneratedImage" class="generated-image-result" hidden></div></div>
+      </div>
+    </section>
 
-    <main>
-      <section id="story" class="panel active">
-        <div class="story-heading">
-          <div><div class="eyebrow">CURRENT CHAPTER</div><h2 id="chapterTitle">Beyond Zul's reach</h2></div>
-          <button class="text-button" id="newStory">＋ New story</button>
-        </div>
-        <div class="scene-note" id="sceneNote">Zoya and Geji have escaped Zul's coven. Their next move is yours to shape.</div>
-        <div id="messages" class="messages" aria-live="polite"></div>
-        <div class="composer-wrap">
-          <div class="quick-image-bar">
-            <span class="quick-image-label">DRAW CHARACTER</span>
-            <div id="characterImageShortcuts" class="character-image-shortcuts"></div>
-          </div>
-          <textarea id="userInput" rows="2" placeholder="What happens next?  ·  Or type “draw image…”"></textarea>
-          <div class="composer-bottom"><span id="statusText">Your story is saved on this device.</span><div class="composer-buttons"><button id="drawImageButton" class="secondary-button draw-button" type="button">▧ Draw image</button><button id="sendButton" class="send-button">Send ↑</button></div></div>
-          <div id="imagePromptPanel" class="image-prompt-panel" hidden>
-            <div class="prompt-panel-heading"><div><div class="eyebrow">IMAGE PROMPT READY</div><strong id="imagePromptTitle">Current scene</strong></div><button id="closeImagePrompt" class="icon-button" type="button" aria-label="Close image prompt">✕</button></div>
-            <p class="hint">Generate an image here, or copy the prompt to use another generator. Your saved Zoya reference will be used when available.</p>
-            <textarea id="storyImagePrompt" rows="9" aria-label="Prepared image prompt"></textarea>
-            <div class="image-actions"><button id="generateStoryImage" class="send-button" type="button">Generate image</button><button id="copyStoryImagePrompt" class="secondary-button" type="button">Copy prompt</button><button id="saveStoryImagePrompt" class="secondary-button" type="button">Save prompt</button><a class="secondary-button link-button" href="https://perchance.org/text-to-image-plugin" target="_blank" rel="noopener">Perchance ↗</a></div>
-            <div id="imagePromptStatus" class="hint" aria-live="polite"></div>
-            <div id="storyGeneratedImage" class="generated-image-result" hidden></div>
-          </div>
-        </div>
-      </section>
+    <section id="characters" class="panel">
+      <div class="section-heading"><div><div class="eyebrow">CAST & CHARACTER BIBLE</div><h2>Characters</h2></div><button class="text-button" id="addCharacter">＋ Add character</button></div>
+      <p class="hint">Every character has an independent profile, image identity and Story POV. Zoya remains the central protagonist.</p><div id="characterList" class="card-list"></div>
+    </section>
 
-      <section id="characters" class="panel">
-        <div class="section-heading"><div><div class="eyebrow">CAST</div><h2>Characters</h2></div><button class="text-button" id="addCharacter">＋ Add</button></div>
-        <div id="characterList" class="card-list"></div>
-        <p class="hint">Edit a character to change their role, personality or story instructions. These details are included with each AI turn.</p>
-      </section>
+    <section id="lore" class="panel">
+      <div class="section-heading"><div><div class="eyebrow">SHARED WORLD CANON</div><h2>World Bible</h2></div><button class="text-button" id="saveLore">Save all</button></div>
+      <p class="hint">Keep each subject in its own section. Unknown details should remain undefined until established; the Storyteller must not invent them as facts.</p>
+      <div id="loreSections" class="lore-sections"></div>
+      <div class="lore-legacy" id="legacyLoreWrap" hidden><label class="field-label" for="legacyLore">Unsorted legacy notes · review and distribute</label><textarea id="legacyLore" rows="8"></textarea><p class="hint">Your previous World field was preserved here so nothing is lost. Once reviewed, move its valid details into the sections above.</p></div>
+    </section>
 
-      <section id="images" class="panel">
-        <div class="section-heading"><div><div class="eyebrow">VISUAL ARCHIVE</div><h2>Images</h2></div></div>
-        <div class="scene-note">Generate with Qwen Image 2.1 on your private Hugging Face Space. Cloudflare FLUX.2 Klein is retained as an automatic fallback. Results are saved to your Visual Archive.</div>
-        <div class="image-tool-card">
-          <div class="eyebrow">CHARACTER · PERMANENT APPEARANCE</div>
-          <p class="hint">This describes who the character is. It is saved automatically and stays separate from individual scenes.</p>
-          <label class="field-label" for="imagePrompt">Character Master Description</label>
-          <textarea id="imagePrompt" rows="7" aria-label="Character master description">Zoya Draken, approximately 27 years old. Exceptionally beautiful, petite and slender, with a delicate, naturally feminine physique: small bust, narrow shoulders, slim arms, narrow waist, subtle hips and graceful legs. Not muscular, bulky or exaggeratedly curvy. Very pale porcelain skin with a cool undertone; striking crystalline blue eyes; shoulder-length naturally wavy silver-white hair; refined aristocratic avian facial features. Numerous permanent scars across her torso, back, arms and legs from eight years of captivity, experimentation and torture. Scars must remain visible wherever the skin is exposed and are never erased by supernatural healing. Immortal through resurrection, but can still suffer pain, injury and exhaustion. Proud, intelligent, commanding and emotionally complex.</textarea>
-          <label class="field-label" for="imageScenePrompt">Scene Prompt · what is happening?</label>
-          <textarea id="imageScenePrompt" rows="5" aria-label="Scene prompt" placeholder="Describe the action, pose, clothing, location, other characters and emotion for this particular image."></textarea>
-          <label class="field-label" for="imageStylePrompt">Style / Mood</label>
-          <textarea id="imageStylePrompt" rows="3" aria-label="Style and mood">Ultra-photorealistic live-action dark-fantasy film still. Realistic human anatomy, natural proportions, detailed skin and hair, believable fabrics, cinematic lighting, atmospheric composition. No illustration, anime, painting, 3D render, text or watermark.</textarea>
-          <label class="field-label" for="qwenMode">Qwen generation mode</label>
-          <select id="qwenMode"><option>Create an image</option><option>Edit an image</option><option>Transparent PNG</option></select>
-          <label class="field-label" for="qwenAspect">Aspect ratio</label>
-          <select id="qwenAspect"><option>Square · 1:1 (1024x1024)</option><option>Landscape · 16:9 (1344x768)</option><option>Portrait · 9:16 (768x1344)</option><option>Landscape · 4:3 (1152x864)</option><option>Portrait · 3:4 (864x1152)</option></select>
-          <label class="field-label" for="qwenSteps">Quality steps (4–40)</label>
-          <input id="qwenSteps" type="number" min="4" max="40" step="1" value="40">
-          <label class="field-label" for="imageSeed">Seed (leave blank for random)</label>
-          <input id="imageSeed" inputmode="numeric" value="" placeholder="Random seed">
-          <div class="image-actions">
-            <button class="send-button" id="generateMasterImage" type="button">Generate image</button>
-            <button class="secondary-button" id="copyImagePrompt" type="button">Copy prompt</button>
-            <a class="secondary-button link-button" href="https://perchance.org/text-to-image-plugin" target="_blank" rel="noopener">Perchance ↗</a>
-          </div>
-          <div id="masterImageStatus" class="hint" aria-live="polite"></div>
-          <div id="masterGeneratedImage" class="generated-image-result" hidden></div>
-          <p class="hint">Up to four selected reference images can guide Zoya’s face, physique, scars and clothing. Choose images from your Saved Images collection or upload them directly.</p>
-        </div>
-        <div class="image-tool-card">
-          <div class="section-heading"><div><div class="eyebrow">CHARACTER REFERENCES</div><h3>Selected identity references</h3></div><label class="upload-button" for="referenceUpload">＋ Upload references</label></div>
-          <input id="referenceUpload" type="file" accept="image/*" multiple hidden>
-          <div id="referencePreview" class="reference-preview"><span>No reference image saved yet. Add the portrait you approved to keep it with the project.</span></div>
-        </div>
-        <div class="image-tool-card">
-          <div class="section-heading"><div><div class="eyebrow">YOUR COLLECTION</div><h3>Saved images</h3></div><label class="upload-button" for="galleryUpload">＋ Add images</label></div>
-          <input id="galleryUpload" type="file" accept="image/*" multiple hidden>
-          <div id="imageGallery" class="image-gallery"><p class="hint">Your generated images will appear here after you add them from Photos.</p></div>
-          <div class="saved-prompt-section"><div class="eyebrow">SAVED PROMPTS</div><div id="savedImagePrompts" class="saved-prompts"><p class="hint">Prompts you save from Story will appear here.</p></div></div>
-        </div>
-      </section>
+    <section id="images" class="panel">
+      <div class="section-heading"><div><div class="eyebrow">VISUAL ARCHIVE</div><h2>Image Studio</h2></div></div>
+      <div class="scene-note">Generate images of any individual character or multi-character scenes. Each character has a separate appearance description and reference collection. Qwen remains primary, with Cloudflare as fallback.</div>
+      <div class="image-tool-card">
+        <label class="field-label" for="imageCharacterSelect">Character identity to edit</label><select id="imageCharacterSelect"></select>
+        <label class="field-label" for="imagePrompt">Character master appearance</label><textarea id="imagePrompt" rows="7" aria-label="Character master appearance"></textarea>
+        <p class="hint">This is the permanent visual identity for the selected character. Update it here or in the character profile.</p>
+        <label class="field-label" for="imageScenePrompt">Scene prompt · what is happening?</label><textarea id="imageScenePrompt" rows="4" placeholder="Describe pose, clothing, location, action, emotion and other characters."></textarea>
+        <label class="field-label" for="imageStylePrompt">Style / mood</label><textarea id="imageStylePrompt" rows="3">Ultra-photorealistic live-action dark-fantasy film still. Realistic human anatomy, natural proportions, detailed skin and hair, believable fabrics, cinematic lighting and atmospheric composition. No illustration, anime, painting, 3D render, text or watermark.</textarea>
+        <div class="field-label">Include these characters in the image</div><div id="imageCastSelection" class="image-cast-selection"></div>
+        <label class="field-label" for="qwenMode">Qwen generation mode</label><select id="qwenMode"><option>Create an image</option><option>Edit an image</option><option>Transparent PNG</option></select>
+        <label class="field-label" for="qwenAspect">Aspect ratio</label><select id="qwenAspect"><option>Square · 1:1 (1024x1024)</option><option>Landscape · 16:9 (1344x768)</option><option>Portrait · 9:16 (768x1344)</option><option>Landscape · 4:3 (1152x864)</option><option>Portrait · 3:4 (864x1152)</option></select>
+        <label class="field-label" for="qwenSteps">Quality steps (4–40)</label><input id="qwenSteps" type="number" min="4" max="40" step="1" value="40">
+        <label class="field-label" for="imageSeed">Seed (leave blank for random)</label><input id="imageSeed" inputmode="numeric" placeholder="Random seed">
+        <div class="image-actions"><button class="send-button" id="generateMasterImage" type="button">Generate image</button><button class="secondary-button" id="copyImagePrompt" type="button">Copy prompt</button></div>
+        <div id="masterImageStatus" class="hint" aria-live="polite"></div><div id="masterGeneratedImage" class="generated-image-result" hidden></div>
+      </div>
+      <div class="image-tool-card"><div class="section-heading"><div><div class="eyebrow">CHARACTER REFERENCES</div><h3 id="referenceHeading">Zoya Draken · identity references</h3></div><label class="upload-button" for="referenceUpload">＋ Upload references</label></div><input id="referenceUpload" type="file" accept="image/*" multiple hidden><div id="referencePreview" class="reference-preview"><span>No reference images saved for this character yet.</span></div><p class="hint">Up to four references per character. Qwen uses the first selected identity reference; Cloudflare fallback can use up to four.</p></div>
+      <div class="image-tool-card"><div class="section-heading"><div><div class="eyebrow">YOUR COLLECTION</div><h3>Saved images</h3></div><label class="upload-button" for="galleryUpload">＋ Add images</label></div><input id="galleryUpload" type="file" accept="image/*" multiple hidden><div id="imageGallery" class="image-gallery"><p class="hint">Generated and uploaded images appear here.</p></div><div class="saved-prompt-section"><div class="eyebrow">SAVED PROMPTS</div><div id="savedImagePrompts" class="saved-prompts"><p class="hint">Prompts saved from Story appear here.</p></div></div></div>
+    </section>
+  </main>
+</div>
 
-      <section id="lore" class="panel">
-        <div class="section-heading"><div><div class="eyebrow">THE SETTING</div><h2>World lore</h2></div><button class="text-button" id="saveLore">Save</button></div>
-        <label class="field-label" for="loreText">World, factions, history and rules</label>
-        <textarea id="loreText" class="lore-editor" rows="14"></textarea>
-        <p class="hint">Keep enduring facts here. The app adds this lore to the storyteller's context.</p>
-      </section>
-    </main>
-  </div>
+<dialog id="characterDialog"><form method="dialog" id="characterForm"><div class="dialog-head"><h2 id="characterDialogTitle">Character profile</h2><button class="icon-button" value="cancel" aria-label="Close">✕</button></div><input type="hidden" id="characterId">
+  <label class="field-label" for="characterName">Name</label><input id="characterName" required>
+  <label class="field-label" for="characterRole">Identity & role</label><textarea id="characterRole" rows="3"></textarea>
+  <label class="field-label" for="characterAppearance">Physical appearance</label><textarea id="characterAppearance" rows="4"></textarea>
+  <label class="field-label" for="characterPersonality">Personality & behaviour</label><textarea id="characterPersonality" rows="4"></textarea>
+  <label class="field-label" for="characterRelationships">Relationships</label><textarea id="characterRelationships" rows="4" placeholder="Family, lovers, allies, enemies, rivalries and emotional history."></textarea>
+  <label class="field-label" for="characterSpeech">Speech style</label><textarea id="characterSpeech" rows="4" placeholder="Vocabulary, tone, rhythm, mannerisms and dialogue patterns."></textarea>
+  <label class="field-label" for="characterGoals">Goals & motivations</label><textarea id="characterGoals" rows="3"></textarea>
+  <label class="field-label" for="characterFears">Fears & vulnerabilities</label><textarea id="characterFears" rows="3"></textarea>
+  <label class="field-label" for="characterAbilities">Abilities & limitations</label><textarea id="characterAbilities" rows="3"></textarea>
+  <label class="field-label" for="characterHistory">Personal history</label><textarea id="characterHistory" rows="5"></textarea>
+  <label class="field-label" for="characterImageAppearance">Image master appearance</label><textarea id="characterImageAppearance" rows="4" placeholder="Precise permanent visual identity for image generation."></textarea>
+  <div class="dialog-actions"><button type="button" class="danger-button" id="deleteCharacter">Delete</button><button class="send-button" id="saveCharacter" value="save">Save character</button></div>
+</form></dialog>
 
-  <dialog id="characterDialog">
-    <form method="dialog" id="characterForm">
-      <div class="dialog-head"><h2 id="characterDialogTitle">Character</h2><button class="icon-button" value="cancel">✕</button></div>
-      <input type="hidden" id="characterId">
-      <label class="field-label" for="characterName">Name</label><input id="characterName" required>
-      <label class="field-label" for="characterRole">Role</label><textarea id="characterRole" rows="2"></textarea>
-      <label class="field-label" for="characterPersonality">Personality and behaviour</label><textarea id="characterPersonality" rows="5"></textarea>
-      <div class="dialog-actions"><button type="button" class="danger-button" id="deleteCharacter">Delete</button><button class="send-button" id="saveCharacter" value="save">Save character</button></div>
-    </form>
-  </dialog>
-
-  <dialog id="settingsDialog">
-    <form method="dialog">
-      <div class="dialog-head"><h2>Connection</h2><button class="icon-button" value="cancel">✕</button></div>
-      <p class="hint">The AI connection is configured on the app's server. Your API key should never be pasted into this screen or stored in the browser.</p>
-      <div id="connectionStatus" class="connection-status">Checking server…</div>
-      <p class="hint">To connect a model, add your provider's base URL, API key and model name to the server's private <code>.env</code> file, then restart the app.</p>
-      <button class="secondary-button" id="refreshStatus" type="button">Check connection</button>
-    </form>
-  </dialog>
-  <script src="/app.js"></script>
-</body>
-</html>
+<dialog id="settingsDialog"><form method="dialog"><div class="dialog-head"><h2>Connection</h2><button class="icon-button" value="cancel">✕</button></div><p class="hint">AI credentials are configured privately on the server. Never paste API keys or access tokens into this screen or chat.</p><div id="connectionStatus" class="connection-status">Checking server…</div><p class="hint">Existing Render environment variables are retained by this upgrade.</p><button class="secondary-button" id="refreshStatus" type="button">Check connection</button></form></dialog>
+<script src="/app.js"></script>
+</body></html>
