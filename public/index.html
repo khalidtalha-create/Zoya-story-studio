@@ -11,11 +11,26 @@
   <nav class="tabs" aria-label="Main navigation">
     <button class="tab active" data-tab="story">Story</button><button class="tab" data-tab="characters">Characters</button><button class="tab" data-tab="lore">World Bible</button><button class="tab" data-tab="images">Image Studio</button>
   </nav>
+  <button id="quickNavToggle" class="quick-nav-toggle" type="button" aria-label="Open navigation" aria-expanded="false">⋯</button>
+  <div id="quickNavMenu" class="quick-nav-menu" hidden aria-label="Quick navigation">
+    <div class="eyebrow">GO TO</div>
+    <button type="button" data-quick-tab="story">▤ Story</button>
+    <button type="button" data-quick-tab="characters">♙ Characters</button>
+    <button type="button" data-quick-tab="lore">✧ World Bible</button>
+    <button type="button" data-quick-tab="images">▧ Image Studio</button>
+  </div>
   <main>
     <section id="story" class="panel active">
       <div class="story-heading"><div><div class="eyebrow">CENTRAL NARRATIVE</div><h2 id="chapterTitle">Beyond Zul's reach</h2></div><button class="text-button" id="newStory">＋ New story</button></div>
       <div class="scene-note" id="sceneNote">Zoya is the default protagonist. Choose another character to explore the same world from their perspective.</div>
       <div class="pov-panel"><div><div class="eyebrow">ACTIVE STORY POV</div><strong id="activePovName">Zoya Draken</strong><span id="activePovNote">Main protagonist · default perspective</span></div><button class="secondary-button" id="returnZoya">Return to Zoya</button></div>
+      <div class="story-mode-card">
+        <div class="story-mode-row"><label for="storyModeSelect">Storytelling mode</label><select id="storyModeSelect"><option value="character">Character POV</option><option value="narrator">Narrator</option></select></div>
+        <div class="story-mode-row"><label for="narrativePerspectiveSelect">Narrative perspective</label><select id="narrativePerspectiveSelect"><option value="limited">Third-person limited</option><option value="omniscient">Third-person omniscient</option><option value="cinematic">Cinematic / external</option></select></div>
+        <div class="story-mode-row"><label for="reservedCharacterSelect">Character reserved for me</label><select id="reservedCharacterSelect"><option value="">No reserved character</option></select></div>
+        <div class="story-mode-row"><label for="storyImageProvider">Story image provider</label><select id="storyImageProvider" class="provider-select"><option value="auto">Automatic · Qwen then Cloudflare</option><option value="qwen">Qwen Image 2.1</option><option value="cloudflare">Cloudflare · FLUX.2 Klein 4B</option></select></div>
+        <p class="hint">Narrator mode moves between characters and locations. Reserve a character if you want to retain control of their actions and dialogue.</p>
+      </div>
       <div class="story-shortcut-wrap"><div class="eyebrow">CHARACTER STORY SHORTCUTS</div><div id="characterStoryShortcuts" class="character-shortcuts"></div></div>
       <div id="messages" class="messages" aria-live="polite"></div>
       <div class="composer-wrap">
@@ -23,7 +38,7 @@
         <div class="quick-image-bar"><span class="quick-image-label">DRAW CHARACTER</span><div id="characterImageShortcuts" class="character-image-shortcuts"></div></div>
         <textarea id="userInput" rows="2" placeholder="Write the next beat, give an instruction, or type AUTO…"></textarea>
         <div class="composer-bottom"><span id="statusText">Your story is saved on this device.</span><div class="composer-buttons"><button id="drawImageButton" class="secondary-button draw-button" type="button">▧ Draw image</button><button id="autoOnceButton" class="secondary-button" type="button">Continue</button><button id="autoModeButton" class="secondary-button" type="button">Auto mode</button><button id="sendButton" class="send-button" type="button">Send ↑</button></div></div>
-        <div id="imagePromptPanel" class="image-prompt-panel" hidden><div class="prompt-panel-heading"><div><div class="eyebrow">IMAGE PROMPT READY</div><strong id="imagePromptTitle">Current scene</strong></div><button id="closeImagePrompt" class="icon-button" type="button" aria-label="Close image prompt">✕</button></div><p class="hint">The selected characters' saved appearances and reference images guide the prompt. Generate here or edit the prompt first.</p><textarea id="storyImagePrompt" rows="9" aria-label="Prepared image prompt"></textarea><div class="image-actions"><button id="generateStoryImage" class="send-button" type="button">Generate image</button><button id="copyStoryImagePrompt" class="secondary-button" type="button">Copy prompt</button><button id="saveStoryImagePrompt" class="secondary-button" type="button">Save prompt</button></div><div id="imagePromptStatus" class="hint" aria-live="polite"></div><div id="storyGeneratedImage" class="generated-image-result" hidden></div></div>
+        <div id="imagePromptPanel" class="image-prompt-panel" hidden><div class="prompt-panel-heading"><div><div class="eyebrow">IMAGE PROMPT READY</div><strong id="imagePromptTitle">Current scene</strong></div><button id="closeImagePrompt" class="icon-button" type="button" aria-label="Close image prompt">✕</button></div><p class="hint">The selected characters' saved appearances and reference images guide the prompt. Generate here or edit the prompt first.</p><div class="story-image-cast-wrap"><div class="field-label">Characters detected in this scene · adjust if needed</div><div id="storyImageCast" class="image-cast-selection"></div></div><textarea id="storyImagePrompt" rows="9" aria-label="Prepared image prompt"></textarea><div class="image-actions"><button id="generateStoryImage" class="send-button" type="button">Generate image</button><button id="copyStoryImagePrompt" class="secondary-button" type="button">Copy prompt</button><button id="saveStoryImagePrompt" class="secondary-button" type="button">Save prompt</button></div><div id="imagePromptStatus" class="hint" aria-live="polite"></div><div id="storyGeneratedImage" class="generated-image-result" hidden></div></div>
       </div>
     </section>
 
@@ -36,12 +51,16 @@
       <div class="section-heading"><div><div class="eyebrow">SHARED WORLD CANON</div><h2>World Bible</h2></div><button class="text-button" id="saveLore">Save all</button></div>
       <p class="hint">Keep each subject in its own section. Unknown details should remain undefined until established; the Storyteller must not invent them as facts.</p>
       <div id="loreSections" class="lore-sections"></div>
+      <div class="evolution-ledger-card"><div class="eyebrow">LIVING STORY MEMORY</div><h3>Emerging canon & character evolution</h3><p class="hint">New abilities, relationships, lasting character changes and unresolved threads established through play are tracked here separately from original canon.</p><div id="storyEvolutionLedger" class="story-evolution-ledger"><p class="hint">No story developments recorded yet.</p></div></div>
       <div class="lore-legacy" id="legacyLoreWrap" hidden><label class="field-label" for="legacyLore">Unsorted legacy notes · review and distribute</label><textarea id="legacyLore" rows="8"></textarea><p class="hint">Your previous World field was preserved here so nothing is lost. Once reviewed, move its valid details into the sections above.</p></div>
     </section>
 
     <section id="images" class="panel">
       <div class="section-heading"><div><div class="eyebrow">VISUAL ARCHIVE</div><h2>Image Studio</h2></div></div>
-      <div class="scene-note">Generate images of any individual character or multi-character scenes. Each character has a separate appearance description and reference collection. Qwen remains primary, with Cloudflare as fallback.</div>
+      <div class="scene-note">Generate images of any individual character or multi-character scenes. Each character has a separate appearance description and reference collection. Choose Qwen, Cloudflare or automatic fallback.</div>
+      <div class="image-tool-card">
+        <label class="field-label" for="imageStudioProvider">Image provider</label><select id="imageStudioProvider" class="provider-select"><option value="auto">Automatic · Qwen then Cloudflare</option><option value="qwen">Qwen Image 2.1</option><option value="cloudflare">Cloudflare · FLUX.2 Klein 4B</option></select>
+      </div>
       <div class="image-tool-card">
         <label class="field-label" for="imageCharacterSelect">Character identity to edit</label><select id="imageCharacterSelect"></select>
         <label class="field-label" for="imagePrompt">Character master appearance</label><textarea id="imagePrompt" rows="7" aria-label="Character master appearance"></textarea>
@@ -74,6 +93,7 @@
   <label class="field-label" for="characterAbilities">Abilities & limitations</label><textarea id="characterAbilities" rows="3"></textarea>
   <label class="field-label" for="characterHistory">Personal history</label><textarea id="characterHistory" rows="5"></textarea>
   <label class="field-label" for="characterImageAppearance">Image master appearance</label><textarea id="characterImageAppearance" rows="4" placeholder="Precise permanent visual identity for image generation."></textarea>
+  <label class="field-label" for="characterDevelopment">Living character development</label><textarea id="characterDevelopment" rows="5" placeholder="Earned psychological, relational, physical and ability changes from story experiences."></textarea><p class="hint">This record grows as the story progresses. Original history and established traits remain preserved.</p>
   <div class="dialog-actions"><button type="button" class="danger-button" id="deleteCharacter">Delete</button><button class="send-button" id="saveCharacter" value="save">Save character</button></div>
 </form></dialog>
 
