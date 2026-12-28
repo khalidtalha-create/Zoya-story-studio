@@ -93,3 +93,12 @@ dialog{width:min(92vw,520px);background:#191c26;color:var(--text);border:1px sol
 
 .pov-style-toggle{display:flex;gap:6px;min-width:0}.pov-style-toggle button{flex:1;min-width:0;border:1px solid var(--line);border-radius:9px;padding:9px 7px;background:#171a24;color:var(--text);font-size:12px}.pov-style-toggle button.active{border-color:var(--accent2);background:#302743;color:#f0e8ff}.pov-style-toggle button:disabled{opacity:.45}.profile-identity-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:6px 0 12px}.profile-identity-grid>div{min-width:0}.profile-identity-grid input{width:100%;background:#11131a;border:1px solid var(--line);border-radius:9px;color:var(--text);padding:10px}.profile-species{grid-column:1/-1}
 @media(max-width:420px){.profile-identity-grid{grid-template-columns:1fr 1fr}.profile-species{grid-column:1/-1}}
+
+/* v4.3: clear separation of user direction, POV modes and mobile composer controls */
+.pov-mode-buttons{display:flex;gap:7px;min-width:0}.pov-mode-buttons button{flex:1}.pov-mode-buttons button.active{border-color:var(--accent2);background:#302743;color:#f0e8ff}
+.story-mode-row[hidden]{display:none!important}
+.direction-label{display:block;font-size:10px;letter-spacing:1px;font-weight:800;color:var(--accent);margin:0 0 6px}.direction-label span{display:block;font-size:11px;letter-spacing:0;font-weight:400;color:var(--muted);margin-top:3px}
+.composer-wrap{z-index:5;isolation:isolate}.composer-bottom{align-items:flex-start}.composer-bottom>span{flex:1;min-width:0;max-width:none}.composer-buttons{display:flex;flex-wrap:wrap;gap:7px;min-width:0;position:relative;z-index:6}.composer-buttons button{position:relative;z-index:7;white-space:nowrap;touch-action:manipulation}
+@media(max-width:620px){.composer-bottom{display:flex;flex-direction:column;align-items:stretch;gap:8px}.composer-bottom>span{max-width:none}.composer-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.composer-buttons button{width:100%;min-width:0}.composer-buttons #sendButton{grid-column:1/-1;min-height:44px;font-size:14px}.story-mode-row{grid-template-columns:1fr;gap:6px}.pov-mode-buttons{width:100%}}
+
+.narrator-mode-button{display:block;width:100%;margin-top:8px;text-align:center;border-color:#66538b;background:#211d2d}.narrator-mode-button.active{border-color:var(--accent2);background:#302743;color:#f0e8ff}
