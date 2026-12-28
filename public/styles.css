@@ -102,3 +102,7 @@ dialog{width:min(92vw,520px);background:#191c26;color:var(--text);border:1px sol
 @media(max-width:620px){.composer-bottom{display:flex;flex-direction:column;align-items:stretch;gap:8px}.composer-bottom>span{max-width:none}.composer-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.composer-buttons button{width:100%;min-width:0}.composer-buttons #sendButton{grid-column:1/-1;min-height:44px;font-size:14px}.story-mode-row{grid-template-columns:1fr;gap:6px}.pov-mode-buttons{width:100%}}
 
 .narrator-mode-button{display:block;width:100%;margin-top:8px;text-align:center;border-color:#66538b;background:#211d2d}.narrator-mode-button.active{border-color:var(--accent2);background:#302743;color:#f0e8ff}
+
+/* Independent narrator switch in the persistent bottom POV dock */
+.narrator-mode-button{flex:0 0 auto;margin:3px 0 2px;border-color:#8068a6;background:#292337;color:#eee5ff;border-radius:999px;padding:7px 12px;font-size:11px}
+.narrator-mode-button.active{border-color:#b69ae6;background:#44345d;color:#fff;box-shadow:0 0 0 1px #8068a655}
