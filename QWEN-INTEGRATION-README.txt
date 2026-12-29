@@ -13,8 +13,9 @@ Character image support:
 - Every character has an independent image master appearance and reference collection.
 - Up to four reference images can be saved per character.
 - Multi-character prompts combine the selected character identities without merging their features.
-- Qwen Edit mode uses the first available reference across the selected cast because the current Space integration accepts one reference image.
-- If Qwen fails, Cloudflare fallback can receive up to four selected references.
+- Qwen accepts one reference input from the current Space integration. The app now builds a labelled reference sheet containing up to four selected character references, and maps each panel to its character by name in the prompt.
+- Reference-guided Create requests are sent through Qwen's image-reference/edit path with instructions to create the requested new scene rather than reproduce the reference sheet.
+- If Qwen fails, Cloudflare fallback receives up to four separate references, each explicitly mapped to its character name.
 
 Qwen controls:
 - Create an image, Edit an image, or Transparent PNG.
