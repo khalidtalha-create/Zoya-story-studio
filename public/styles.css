@@ -111,3 +111,21 @@ dialog{width:min(92vw,520px);background:#191c26;color:var(--text);border:1px sol
 .composer-minimise{flex:0 0 auto;border:1px solid var(--line);background:#171a24;color:var(--muted);border-radius:8px;padding:6px 9px;font-size:10px;white-space:nowrap}
 .composer-buttons[hidden]{display:none!important}
 @media(max-width:620px){.composer-minimise{align-self:flex-end;margin-top:-3px}.composer-buttons[hidden]{display:none!important}}
+
+/* v4.16: pinned, collapsible story image-model selector and clearer quick-action rows */
+.image-provider-dock{position:sticky;top:6px;z-index:30;margin:10px 0 12px;padding:0;background:#171923f2;border:1px solid #594878;border-radius:12px;box-shadow:0 5px 18px #0005;backdrop-filter:blur(14px)}
+.image-provider-dock details{width:100%}
+.image-provider-dock summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 12px;cursor:pointer;touch-action:manipulation}
+.image-provider-dock summary::-webkit-details-marker{display:none}
+.image-provider-dock summary .eyebrow{flex:0 0 auto;font-size:9px;letter-spacing:1.4px}
+.image-provider-dock summary strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:600;color:#eee7fa}
+.provider-chevron{color:var(--accent);font-size:18px;line-height:1;transition:transform .15s}
+.image-provider-dock details[open] .provider-chevron{transform:rotate(180deg)}
+.provider-dock-control{display:grid;grid-template-columns:110px minmax(0,1fr);align-items:center;gap:10px;padding:0 12px 11px;border-top:1px solid #ffffff14}
+.provider-dock-control label{font-size:11px;color:var(--muted)}
+.provider-dock-control .provider-select{margin-top:8px}
+.story-mode-card .story-mode-row[hidden]{display:none!important}
+.story-shortcuts-dock{border-bottom:0}
+.story-shortcuts-dock .dock-line-heading{padding-bottom:6px;border-bottom:1px solid #ffffff20}
+.quick-image-bar.draw-character-line{border-top:1px solid #ffffff20;margin-top:8px;padding-top:10px}
+@media(max-width:520px){.image-provider-dock{top:4px;margin:8px 0 10px}.image-provider-dock summary{min-height:42px;padding:7px 10px;gap:8px}.image-provider-dock summary strong{font-size:11px}.provider-dock-control{grid-template-columns:1fr;gap:3px;padding:0 10px 10px}.provider-dock-control .provider-select{margin-top:3px}}
