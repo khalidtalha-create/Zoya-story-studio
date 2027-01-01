@@ -177,6 +177,15 @@ app.post("/api/generate-qwen", async (req, res) => {
 });
 
 
+// Extract useful error text from ModelScope's varying error response shapes.
+function modelScopeErrorMessage(data, fallback) {
+  const candidates = [data?.message, data?.error?.message, data?.error, data?.detail, data?.errors?.message, data?.errors?.detail];
+  if (Array.isArray(data?.errors)) candidates.push(...data.errors.map(item => item?.message || item?.detail || item?.code));
+  else if (data?.errors && typeof data.errors === "object") candidates.push(...Object.values(data.errors).map(value => typeof value === "string" ? value : value?.message || value?.detail || value?.code));
+  const found = candidates.find(value => typeof value === "string" && value.trim());
+  return String(found || fallback).slice(0, 900);
+}
+
 // ModelScope hosted Z-Image-Turbo integration. The API token stays server-side.
 app.post("/api/generate-zimage", async (req, res) => {
   const apiToken = process.env.MODELSCOPE_API_TOKEN || process.env.MODELSCOPE_TOKEN;
@@ -202,8 +211,10 @@ app.post("/api/generate-zimage", async (req, res) => {
     });
     const startData = await started.json().catch(() => ({}));
     if (!started.ok || !startData.task_id) {
-      const message = startData?.message || startData?.error?.message || startData?.detail || "ModelScope did not accept the Z-Image Turbo request.";
-      return res.status(started.status || 502).json({ error: String(message).slice(0, 600) });
+      const message = modelScopeErrorMessage(startData, "ModelScope did not return a task ID. Check the model access, token permissions and API quota.");
+      // Log the upstream status and response body, never the Authorization header or token.
+      console.error(`[Z-Image Turbo] ModelScope request rejected (HTTP ${started.status}): ${JSON.stringify(startData).slice(0, 1800)}`);
+      return res.status(started.status || 502).json({ error: `ModelScope HTTP ${started.status || "error"}: ${message}` });
     }
 
     let taskData = null;
@@ -216,23 +227,31 @@ app.post("/api/generate-zimage", async (req, res) => {
       });
       taskData = await checked.json().catch(() => ({}));
       if (!checked.ok) {
-        const message = taskData?.message || taskData?.error?.message || `ModelScope task check failed (${checked.status}).`;
-        return res.status(502).json({ error: String(message).slice(0, 600) });
+        const message = modelScopeErrorMessage(taskData, `ModelScope task check failed (HTTP ${checked.status}).`);
+        console.error(`[Z-Image Turbo] ModelScope task polling rejected (HTTP ${checked.status}): ${JSON.stringify(taskData).slice(0, 1800)}`);
+        return res.status(502).json({ error: `ModelScope task polling HTTP ${checked.status}: ${message}` });
       }
       const status = String(taskData?.task_status || taskData?.status || "").toUpperCase();
       if (status === "SUCCEED" || status === "SUCCESS" || status === "COMPLETED") break;
       if (status === "FAILED" || status === "ERROR") {
-        const message = taskData?.message || taskData?.error?.message || taskData?.errors?.map(x => x.message).filter(Boolean).join("; ") || "ModelScope image generation failed.";
-        return res.status(502).json({ error: String(message).slice(0, 600) });
+        const message = modelScopeErrorMessage(taskData, "ModelScope image generation failed. Check the account's Magic Grain balance and model availability.");
+        console.error(`[Z-Image Turbo] ModelScope generation task failed: ${JSON.stringify(taskData).slice(0, 1800)}`);
+        return res.status(502).json({ error: `ModelScope generation failed: ${message}` });
       }
       if (attempt === 119) return res.status(504).json({ error: "Z-Image Turbo is still queued or generating after 10 minutes. Check ModelScope later; no change was made to Qwen or Cloudflare." });
     }
 
     const output = Array.isArray(taskData?.output_images) ? taskData.output_images[0] : null;
     const imageUrl = typeof output === "string" ? output : (output?.url || output?.image_url || output?.uri);
-    if (!imageUrl) return res.status(502).json({ error: "ModelScope reported completion but returned no image URL." });
+    if (!imageUrl) {
+      console.error(`[Z-Image Turbo] ModelScope task completed without an image URL: ${JSON.stringify(taskData).slice(0, 1800)}`);
+      return res.status(502).json({ error: "ModelScope reported completion but returned no image URL. Check the Render logs for the upstream response details." });
+    }
     const imageResponse = await fetch(imageUrl, { signal: AbortSignal.timeout(120000) });
-    if (!imageResponse.ok) return res.status(502).json({ error: `Could not download the generated Z-Image Turbo image (${imageResponse.status}).` });
+    if (!imageResponse.ok) {
+      console.error(`[Z-Image Turbo] Image download failed (HTTP ${imageResponse.status}).`);
+      return res.status(502).json({ error: `Could not download the generated Z-Image Turbo image (HTTP ${imageResponse.status}).` });
+    }
     const imageBytes = Buffer.from(await imageResponse.arrayBuffer());
     if (!imageBytes.length || imageBytes.length > 20 * 1024 * 1024) return res.status(502).json({ error: "ModelScope returned an empty or unexpectedly large image." });
     const contentType = imageResponse.headers.get("content-type") || "image/png";
@@ -243,7 +262,7 @@ app.post("/api/generate-zimage", async (req, res) => {
       details: "Generated using the hosted Tongyi-MAI/Z-Image-Turbo model on ModelScope. Character reference photos are represented by the app's text identity map; this text-to-image endpoint does not receive the reference images themselves."
     });
   } catch (err) {
-    console.error("Z-Image Turbo generation error:", err?.message || err);
+    console.error("[Z-Image Turbo] Server-side generation error:", err?.stack || err?.message || err);
     res.status(500).json({ error: err?.name === "TimeoutError" ? "ModelScope timed out while generating the image. Try again or use Qwen." : (err?.message || "Could not reach ModelScope Z-Image Turbo." ) });
   }
 });
