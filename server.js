@@ -18,6 +18,40 @@ app.get("/api/status", (_req, res) => {
   });
 });
 
+// Convert a full story passage into a compact, scene-only image prompt.
+// Character appearance is deliberately excluded: the browser adds the separate identity map.
+app.post("/api/summarize-image-scene", async (req, res) => {
+  const { scene, cast, instruction, angle } = req.body || {};
+  if (!process.env.AI_BASE_URL || !process.env.AI_API_KEY || !process.env.AI_MODEL) {
+    return res.status(503).json({ error: "The storyteller model is not configured to prepare a concise scene prompt." });
+  }
+  if (typeof scene !== "string" || !scene.trim()) return res.status(400).json({ error: "No current story scene was provided." });
+  try {
+    const endpoint = `${process.env.AI_BASE_URL.replace(/\/$/, "")}/chat/completions`;
+    const upstream = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Authorization": `Bearer ${process.env.AI_API_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: process.env.AI_MODEL,
+        temperature: 0.2,
+        max_tokens: 120,
+        messages: [
+          { role: "system", content: "You are an image-scene prompt editor. Turn the supplied story passage into ONE concise but visually specific prompt of about 40–75 words (never over 85). Describe only visible scene content: setting, selected characters' exact actions and positions, clothing or nudity, degree of exposure, visible injuries, scars, blood, bruises, expressions, lighting and camera framing. Preserve every explicit visual detail established by the story or user direction. NEVER censor, sanitize, euphemize, omit, or tone down requested or established nudity, injuries, blood, scars, violence, or other visible details. Do not add clothing, blankets, coverings, or modesty layers unless the scene says they are present. Do not invent nudity or sexualise a non-sexual scene. Do NOT describe character identity, age, face, hair, eyes, skin, body type or permanent appearance; those are supplied separately by character identity references. Do not retell the story, include dialogue, explain backstory, or add events. Use plain compact prose, no heading, bullets, quotes or preamble. Preserve camera and cast instructions exactly; if a character is excluded by the cast lock, do not include them." },
+          { role: "user", content: `SELECTED CAST ONLY: ${Array.isArray(cast) ? cast.join(", ") : "Use only characters clearly present in the scene"}.\nUSER DIRECTION: ${String(instruction || "None")}.\nCAMERA: ${String(angle || "Choose the clearest cinematic framing")} .\nSTORY PASSAGE:\n${scene.slice(-9000)}` }
+        ]
+      })
+    });
+    const data = await upstream.json().catch(() => ({}));
+    if (!upstream.ok) return res.status(upstream.status).json({ error: data?.error?.message || "The storyteller model could not summarise the image scene." });
+    const prompt = data?.choices?.[0]?.message?.content?.trim();
+    if (!prompt) return res.status(502).json({ error: "The storyteller model returned an empty scene prompt." });
+    res.json({ prompt: prompt.replace(/^```[a-z]*\s*/i, "").replace(/```$/i, "").trim(), model: data.model || process.env.AI_MODEL });
+  } catch (err) {
+    console.error("Image scene summary error:", err?.message || err);
+    res.status(500).json({ error: "Could not prepare the concise image scene prompt." });
+  }
+});
+
 app.post("/api/chat", async (req, res) => {
   const { messages, systemPrompt } = req.body || {};
   if (!process.env.AI_BASE_URL || !process.env.AI_API_KEY || !process.env.AI_MODEL) {
@@ -181,7 +215,7 @@ app.post("/api/generate-image", async (req, res) => {
       const characterName = typeof item === "string" ? `selected character ${index + 1}` : String(item.characterName || item.characterId || `selected character ${index + 1}`);
       form.append(`input_image_${index}`, new Blob([bytes], { type: mime }), `zoya-${characterName.replace(/[^a-z0-9_-]+/gi,"-").slice(0,40)}-reference.${ext}`);
       referenceMapping.push({ index, characterName });
-      referenceInstructions.push(`INPUT IMAGE ${index} IS THE APPROVED IDENTITY REFERENCE FOR ${characterName}. This image belongs only to ${characterName}. Preserve this character's face, hair, eye colour, skin tone, body proportions and distinctive permanent features. Never transfer these traits to another character. Treat this as a strong identity anchor, not optional inspiration. The scene prompt controls pose, clothing, expression, action and environment; do not copy the reference photograph's composition or background.`);
+      referenceInstructions.push(`INPUT IMAGE ${index} IS THE APPROVED IDENTITY REFERENCE FOR ${characterName} ONLY. Preserve this character's face, hair, eye colour, skin tone, body proportions and distinctive permanent features; never transfer traits to another character. Treat the reference as an identity anchor only. The scene prompt controls pose, action, expression, clothing, nudity, degree of exposure, injuries and environment. Do not add clothing, blankets, coverings or modesty layers that contradict the scene prompt. Do not copy the reference image's pose, composition or background.`);
     }
     if (referenceInstructions.length) {
       form.set("prompt", `${prompt.trim()}\n\nIDENTITY REFERENCE INSTRUCTIONS:\n${referenceInstructions.join("\n")}`);
