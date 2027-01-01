@@ -14,7 +14,8 @@ app.get("/api/status", (_req, res) => {
     configured: Boolean(process.env.AI_BASE_URL && process.env.AI_API_KEY && process.env.AI_MODEL),
     model: process.env.AI_MODEL || null,
     imageConfigured: Boolean(process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_API_TOKEN),
-    qwenConfigured: Boolean(process.env.HF_TOKEN)
+    qwenConfigured: Boolean(process.env.HF_TOKEN),
+    zimageConfigured: Boolean(process.env.MODELSCOPE_API_TOKEN || process.env.MODELSCOPE_TOKEN)
   });
 });
 
@@ -172,6 +173,78 @@ app.post("/api/generate-qwen", async (req, res) => {
   } catch (err) {
     console.error("Qwen generation error:", err?.message || err);
     res.status(502).json({ error: err?.message || "Qwen image generation failed." });
+  }
+});
+
+
+// ModelScope hosted Z-Image-Turbo integration. The API token stays server-side.
+app.post("/api/generate-zimage", async (req, res) => {
+  const apiToken = process.env.MODELSCOPE_API_TOKEN || process.env.MODELSCOPE_TOKEN;
+  if (!apiToken) {
+    return res.status(503).json({ error: "Z-Image Turbo is not configured. Add MODELSCOPE_API_TOKEN to your Render environment variables." });
+  }
+  const { prompt } = req.body || {};
+  if (typeof prompt !== "string" || !prompt.trim()) {
+    return res.status(400).json({ error: "Enter an image prompt first." });
+  }
+  if (prompt.length > 8000) {
+    return res.status(413).json({ error: "Z-Image Turbo prompts must be 8,000 characters or fewer. Shorten the scene or character descriptions." });
+  }
+
+  const baseUrl = "https://api-inference.modelscope.ai";
+  const authHeaders = { "Authorization": `Bearer ${apiToken}`, "Content-Type": "application/json" };
+  try {
+    const started = await fetch(`${baseUrl}/v1/images/generations`, {
+      method: "POST",
+      headers: { ...authHeaders, "X-ModelScope-Async-Mode": "true" },
+      body: JSON.stringify({ model: "Tongyi-MAI/Z-Image-Turbo", prompt: prompt.trim() }),
+      signal: AbortSignal.timeout(120000)
+    });
+    const startData = await started.json().catch(() => ({}));
+    if (!started.ok || !startData.task_id) {
+      const message = startData?.message || startData?.error?.message || startData?.detail || "ModelScope did not accept the Z-Image Turbo request.";
+      return res.status(started.status || 502).json({ error: String(message).slice(0, 600) });
+    }
+
+    let taskData = null;
+    for (let attempt = 0; attempt < 120; attempt++) {
+      await new Promise(resolve => setTimeout(resolve, 5000));
+      const checked = await fetch(`${baseUrl}/v1/tasks/${encodeURIComponent(startData.task_id)}`, {
+        method: "GET",
+        headers: { ...authHeaders, "X-ModelScope-Task-Type": "image_generation" },
+        signal: AbortSignal.timeout(60000)
+      });
+      taskData = await checked.json().catch(() => ({}));
+      if (!checked.ok) {
+        const message = taskData?.message || taskData?.error?.message || `ModelScope task check failed (${checked.status}).`;
+        return res.status(502).json({ error: String(message).slice(0, 600) });
+      }
+      const status = String(taskData?.task_status || taskData?.status || "").toUpperCase();
+      if (status === "SUCCEED" || status === "SUCCESS" || status === "COMPLETED") break;
+      if (status === "FAILED" || status === "ERROR") {
+        const message = taskData?.message || taskData?.error?.message || taskData?.errors?.map(x => x.message).filter(Boolean).join("; ") || "ModelScope image generation failed.";
+        return res.status(502).json({ error: String(message).slice(0, 600) });
+      }
+      if (attempt === 119) return res.status(504).json({ error: "Z-Image Turbo is still queued or generating after 10 minutes. Check ModelScope later; no change was made to Qwen or Cloudflare." });
+    }
+
+    const output = Array.isArray(taskData?.output_images) ? taskData.output_images[0] : null;
+    const imageUrl = typeof output === "string" ? output : (output?.url || output?.image_url || output?.uri);
+    if (!imageUrl) return res.status(502).json({ error: "ModelScope reported completion but returned no image URL." });
+    const imageResponse = await fetch(imageUrl, { signal: AbortSignal.timeout(120000) });
+    if (!imageResponse.ok) return res.status(502).json({ error: `Could not download the generated Z-Image Turbo image (${imageResponse.status}).` });
+    const imageBytes = Buffer.from(await imageResponse.arrayBuffer());
+    if (!imageBytes.length || imageBytes.length > 20 * 1024 * 1024) return res.status(502).json({ error: "ModelScope returned an empty or unexpectedly large image." });
+    const contentType = imageResponse.headers.get("content-type") || "image/png";
+    res.json({
+      image: `data:${contentType.includes("image/") ? contentType : "image/png"};base64,${imageBytes.toString("base64")}`,
+      model: "Z-Image-Turbo · ModelScope",
+      provider: "zimage",
+      details: "Generated using the hosted Tongyi-MAI/Z-Image-Turbo model on ModelScope. Character reference photos are represented by the app's text identity map; this text-to-image endpoint does not receive the reference images themselves."
+    });
+  } catch (err) {
+    console.error("Z-Image Turbo generation error:", err?.message || err);
+    res.status(500).json({ error: err?.name === "TimeoutError" ? "ModelScope timed out while generating the image. Try again or use Qwen." : (err?.message || "Could not reach ModelScope Z-Image Turbo." ) });
   }
 });
 
